@@ -82,8 +82,8 @@ export function createWallVault(worker,profile={id:'horse'}){
  const turnsAt=t=>{body.pose(spec(t),'turns');return body.turns.slice();},turns=()=>{turnRef=null;turnRef=steadyTurns(D,turnsAt);turnRef=steadyTurns(D,turnsAt);};turns();
  // Balance: the centre of mass planned against what holds the body at each moment, the hips moved to follow it. It
  // runs on the hands' final turns (a palm's angle decides when it first touches), which are then found again.
- // the tails as played (the fit's bend, the base squashed onto the floor), for the balance's contacts too
- const playTail=t=>{const [a,b]=fit.tail(t);tails.set(a*DEG,b*DEG);tails.squash(body.root);};
+ // the tails as played (the fit's bend, pressed flat on the floor and the wall: squash), for the balance's contacts too
+ const TAIL_BOXES=edgeBoxes(LOW_WALL.edge,LOW_WALL.half,[[0,LOW_WALL.top]]),playTail=t=>{const [a,b]=fit.tail(t);tails.set(a*DEG,b*DEG);tails.squash(body.root,TAIL_BOXES);};
  const bal=balanceTraversal({duration:D,probe:contactProbe(worker,tails),obstacles:edgeBoxes(LOW_WALL.edge,LOW_WALL.half,[[0,LOW_WALL.top]]),pose:t=>{const P=body.pose(spec(t),'balance');playTail(t);return P;},com:P=>body.com(P),setMove:m=>{balance=m;},base:t=>fit.trunk(t).toArray()});
  // The tail is fitted again to the balanced motion, and the report taken on it (traversal-fit.js, fit.solveTail).
  balance=bal;fit.solveTail();turns();

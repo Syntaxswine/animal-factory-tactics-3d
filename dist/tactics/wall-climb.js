@@ -538,8 +538,8 @@ export function createWallClimb(worker,profile={id:'horse'}){
  // runs on the hands' final turns (a palm's angle decides when it first touches), which are then found again. Resting
  // on the top, the plan keeps the authored path (hold): its own hips' move lifted the seat off it. That hold is a seat
  // ('seat'), which pushes and never pulls (traversal-balance.js, planCentre).
- // the tails as played (the fit's bend, the base squashed onto the floor), for the balance's contacts too
- const playTail=t=>{const [a,b]=fit.tail(t);tails.set(a*DEG,b*DEG);tails.squash(body.root);};
+ // the tails as played (the fit's bend, pressed flat on the floor and the wall: squash), for the balance's contacts too
+ const TAIL_BOXES=edgeBoxes(WALL.edge,WALL.half,[[0,WALL.top]]),playTail=t=>{const [a,b]=fit.tail(t);tails.set(a*DEG,b*DEG);tails.squash(body.root,TAIL_BOXES);};
  // The push's ceiling: how far up off its authored path the balance may move the trunk at t before a hoof leaving the
  // floor on its soft key rises more than EPS off its mark (bisection on the leg's own key; never below the authored
  // path, where the authored hoof leaves at its own time; null where no hoof is leaving). The hooves' release rides the

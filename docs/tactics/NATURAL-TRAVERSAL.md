@@ -5874,6 +5874,312 @@ from forward-out to back-out (53 to 68 degrees; 58 to 65 before) ahead of the le
 2.7 to 5.4 cm into the top's box as it lets go (1.67 s), as before; and the skunk's tail through its arms, the user's
 other report the same day.
 
+### 2026-11-29 (physics balance, forty-ninth part): the tail keeps out of the body, and flattens against the floor
+
+The user saw the skunk's tail phasing through its arm (2026-11-28): "it should be flexible, but it should not be able to
+go through flesh." The clearance fit bent each tail out of the floor and the obstacles only; nothing kept it out of the
+body. Read as played (the tail's geometry read live: a probe that reads it once, as made, keeps the tail in whatever
+bend the build last left, and a first one put the skunk's hand 15 cm inside a plume the played tail cleared), every
+point of the tail beyond its root against every other part's mesh and every other part's points against the tail (the
+winding number over the other's triangles, the depth the distance to the nearest of them), what the tail grows out of
+counted only past where it lies at rest (the points inside the other, or within 1 cm of it, with the body in its bind
+pose), the skunk's plume lay 15.9 cm around its head low after the window's roll (3.00 s; the head 4.0 s over 1 cm, its
+shirt 4.4), its left hand 16.4 cm inside it on the climb's way down (4.60 s), its shirt 11.6 cm inside it on the low
+wall's landing (1.64 s); and every other tail went into its own clothes, the windows' 4.8 to 13.2 cm and the low walls'
+1.1 to 15.6 (probe-tailflesh3.mjs, every 40 ms: flesh3-tree-*.txt).
+
+![The skunk low after the window's roll at 2.80, 2.96 and 3.12 s, before the fix (top) and after it (bottom)](images/tail-flesh-2026-11-29/window.jpg)
+
+![The skunk on the climb's way down, 4.60 s, before the fix (left) and after it (right)](images/tail-flesh-2026-11-29/climb.jpg)
+
+`dist/tactics/traversal-fit.js`:
+
+- The body, not the arms. The solver keeps its own probe of the body (every point of every part not a tail's; the fit's
+  reads every other point and the tails' roots); every other point, in groups by the bone that carries it, is what a
+  tail keeps out of (fleshPts). Each tail has its volume at rest, a signed distance grid over its mesh (tailVolume: 1 cm
+  cells, or as large as keeps them to 150,000; inside by the parity of a line's crossings along each axis, two of three
+  agreeing; the distance by Felzenszwalb and Huttenlocher's exact transform). The bend turns each point of the tail
+  about the root's pivot by an amount that depends only on its distance from the pivot, so a point of the body is in the
+  bent tail exactly when, turned back by the turn at its own distance, it is in the tail at rest: for any bend the body
+  is read against the one grid (createTailBend's fleshPrep, fleshDepth, in metres of the world). Every point of a group
+  within reach is read (read first at every fourth point of a group, the plan passed over contact on the bull's window).
+- What the tail grows out of counts only past where it lies at rest. A point of another part within ATTACH (1 cm) of the
+  tail or inside it with the body at rest (its bind pose) counts once it lies more than 1 cm deeper in the tail than
+  there (attachedOf gives its signed distance at rest). Counted as any other, the trousers by a small tail at rest kept
+  the plan off the rest bend, and it bent the rabbit's, sheep's and pigs' tails into the trousers.
+- The tail inside the body. A small tail slips between the body's points into the clothes (the rabbit's swung from 60 to
+  140 degrees in two samples, 14.5 cm into its overalls, no point of them inside it; the pig foreman's 11 cm into its
+  trousers, between them and its tucked-in shirt). Each sample the body about each tail is cast into the tail's own mesh
+  space and into columns along each of its three axes (bodyAxes: every part a closed mesh, each column keeping where
+  each part's surface crosses it, so the layered clothes stay apart); 48 of the tail's own points spread over it (core:
+  each the farthest from those before) are read in them at each bend: inside a part where two of a point's three lines
+  say so, how deep by the nearest of that part's crossings on any of them, as a distance (axesDepth), counted past the
+  point's depth at rest, read the same way (restCore), by more than a column's width, which the reading is good to.
+- The planner (planTail) weighs the body as it weighed the arms: a bend within GAP (3 cm, and the body's own 0.5) of it
+  is in contact, and its depth there is weighed by that depth times (1 + depth / 2 cm), so a plan takes a long brush
+  before a short pass through; it is weighed on top of the floor's and the obstacle's depth, and past the margin ten
+  times over, at a sample and half way between two: the tail is flexible against the floor, the body is not. The margins
+  are no more than the unbent tail's own clearance from the body, nor than the followed path's from the body, the floor
+  and the obstacle at that sample, where that path is clear. A bend's depth in the obstacle is what the play would press
+  back (through: the same rules as squash, below, a point under the floor lifted onto it first, as squash lifts it). The
+  plan starts and ends at rest unless the body holds it off: the swing left at either end costs 2,000 a degree (against
+  one a degree to move), as much as 10 cm of the floor or the obstacle for a sample, for the play presses the tail flat
+  against them, and as much as a sample of 0.2 to 0.7 cm in the body, as the body's margin runs from 3 cm to none (no
+  crossing ends in it); it is eased there as the followed path is, where that leaves it clear. Where the tail's rest
+  lies in a wall, the plan keeps it clear while it can and comes home at the near-contact step (10 degrees a sample) in
+  the last samples: the skunk's plume at the window's and the low wall's ends in their last 45 and 60 ms, at the climb's
+  in its last 0.22 s, up to 21 cm in a frame (endtrack.mjs: track-t30u-*.txt; on the final code track-v-low.txt and
+  track-v-window.txt). The body is weighed in the planned pass alone, after the balance, which moves nothing else:
+  weighed in the fit's own passes too, it moved the trunk, and the skunk's window read 250 instants over the gate's
+  limits, not 90. The body's motion is unchanged: the hips 0.000 mm from the tree's on every crossing but three windows
+  (0.082 mm the skunk's at 3.28 s, 0.052 the cow's at 3.20, 0.044 the sheep's at 3.63; the balance reads the tails'
+  contacts), and on the climb the donkey's and the pigs' tails do not move at all, and the bull's, cow's and dog's bend
+  up to 12.6, 16.0 and 9.7 cm from the tree's at 3.0 s, where the plan now keeps them out of the wall past the tile's
+  edge (probe-taildiff-at.mjs: diff-tree-v-*.txt; benddiff.mjs: benddiff-climbs.txt).
+- The tail is flexible (squash): every point of it in the floor is pressed onto it, and every point an obstacle's box
+  holds onto a face of the box, its normal turned to that face. The press follows the tail's way out from its root: the
+  centre of its points in each 2 cm band of distance from the root's pivot at rest. A point inside the box goes out
+  along the line from a point R of the box (fanPress). R lies on the far side, the one the point may not go out by
+  (across the wall from the side its band's way went into the box by; else from its band's centre beside the wall; else
+  from the pivot), a wall's thickness in from the top (and from the bottom of a box clear of the floor; in one shorter
+  than two thicknesses, at its middle height), so the line leaves by the top, the bottom or the near side, never the far
+  one; a point deeper than R goes straight out to the near side, and with neither side barred R lies on the middle line,
+  half a thickness in, and a point deeper than R goes to the nearer side. A point so pressed moves with its bend, the
+  press growing as it goes deeper, onto a face it may go out by at up to 1.41 times its distance to the nearest of them,
+  the least a press with no jump there can (round 4 of the review); to its nearest face, a point at a corner's diagonal
+  flipped from the top to the side (round 3). Outside the box, where the way goes into a box, or through it between two
+  centres, every point from there out that lies in the box's shadow behind the face it went in by is pressed onto that
+  face, until the way comes back out by it; elsewhere a point behind the wall from a centre beside it goes to the
+  centre's side. A box's faces are its two sides across the wall, its top, and the bottom of a box clear of the floor;
+  along the wall it has no end, for the wall goes on past the tile's edge (a box on the floor goes down into it, or a
+  tail pressed onto the floor slid under the window's wall: the dog's, 7.4 cm). Before, only the root's and the base's
+  points were pressed onto the floor. Each motion passes its own boxes (`window-dive.js`, `wall-vault.js`,
+  `wall-climb.js`).
+
+The census, before (the tree: var-f26base for the windows and the climbs, var-e28h for the low walls) and after (the
+final code, var-t30v), every 40 ms, the deepest any part goes into the tail or the tail into any part past where it lies
+at rest (flesh3-tree-*.txt, flesh3-v-*.txt):
+
+| crossing | mammal | before: the deepest past rest, cm (what, when) | after |
+|---|---|---|---|
+| window | skunk | 15.9 (the head in the tail, 3.00 s), 4.40 s over 1 cm | 2.8 (the overalls in the tail, 3.68 s), 0.08 s over 1 cm |
+| window | bull | 11.5 (the tail in the overalls, 2.92 s), 2.08 s over 1 cm | 1.3 (the tail in the overalls, 2.72 s), 0.16 s over 1 cm |
+| window | cow | 7.6 (the tail in the overalls, 3.36 s), 0.88 s over 1 cm | none |
+| window | donkey | 10.1 (the tail in the shirt, 4.76 s), 2.24 s over 1 cm | 1.5 (the tail in the shirt, 2.76 s), 0.04 s over 1 cm |
+| window | sheep | 10.1 (the tail in the work trousers, 2.68 s), 3.56 s over 1 cm | 2.1 (the work trousers in the tail, 4.08 s), 1.96 s over 1 cm |
+| window | pig-foreman | 8.7 (the tail in the trousers, 2.76 s), 1.60 s over 1 cm | 0.6 (the tail in the trousers, 2.68 s) |
+| window | pig-director | 4.8 (the tail in the shirt, 2.96 s), 1.44 s over 1 cm | 1.0 (the tail in the shirt, 1.48 s), 0.08 s over 1 cm |
+| window | rabbit | 12.4 (the tail in the overalls, 2.80 s), 3.20 s over 1 cm | 2.0 (the tail in the overalls, 4.40 s), 1.52 s over 1 cm |
+| window | dog | 13.2 (the tail in the jacket shirt, 3.04 s), 1.36 s over 1 cm | 0.3 (the jacket shirt in the tail, 2.60 s) |
+| low-wall | skunk | 11.6 (the shirt in the tail, 1.64 s), 0.80 s over 1 cm | none |
+| low-wall | bull | 13.3 (the tail in the overalls, 1.40 s), 0.40 s over 1 cm | 0.6 (the tail in the overalls, 1.44 s) |
+| low-wall | cow | 10.7 (the tail in the overalls, 1.56 s), 0.44 s over 1 cm | none |
+| low-wall | donkey | 15.6 (the tail in the shirt, 1.40 s), 0.28 s over 1 cm | 0.5 (the work trousers in the tail, 1.20 s) |
+| low-wall | sheep | 4.7 (the tail in the shirt, 1.48 s), 0.76 s over 1 cm | 1.0 (the tail in the work trousers, 0.52 s), 0.08 s over 1 cm |
+| low-wall | pig-foreman | 1.1 (the tail in the trousers, 1.48 s), 0.04 s over 1 cm | 0.8 (the tail in the trousers, 1.52 s) |
+| low-wall | pig-director | 4.4 (the tail in the shirt, 1.52 s), 0.16 s over 1 cm | none |
+| low-wall | rabbit | 9.4 (the tail in the overalls, 1.48 s), 0.20 s over 1 cm | 0.8 (the tail in the overalls, 1.44 s) |
+| low-wall | dog | 15.3 (the tail in the jacket shirt, 1.44 s), 0.24 s over 1 cm | 0.2 (the jacket shirt in the tail, 1.96 s) |
+| wall | skunk | 16.4 (the left forearm and hand in the tail, 4.60 s), 2.56 s over 1 cm | none |
+| wall | bull | none | none |
+| wall | cow | none | none |
+| wall | donkey | 1.2 (the work trousers in the tail, 1.32 s), 0.20 s over 1 cm | 1.2 (the work trousers in the tail, 1.32 s), 0.20 s over 1 cm |
+| wall | sheep | 1.3 (the tail in the work trousers, 5.88 s), 0.60 s over 1 cm | 1.3 (the tail in the work trousers, 3.32 s), 0.12 s over 1 cm |
+| wall | pig-foreman | 1.3 (the trousers in the tail, 3.36 s), 0.04 s over 1 cm | 1.3 (the trousers in the tail, 3.36 s), 0.04 s over 1 cm |
+| wall | pig-director | none | none |
+| wall | rabbit | 1.0 (the tail in the overalls, 2.32 s) | 1.0 (the tail in the overalls, 1.20 s), 0.08 s over 1 cm |
+| wall | dog | 0.3 (the trousers in the tail, 1.04 s) | 0.3 (the trousers in the tail, 1.04 s) |
+
+As played no point of a tail is under the floor or inside the obstacle on any crossing (0.00 cm; the obstacle along the
+wall without end, as the press takes it: past the tile's edge the tree's tails went into the wall on four climbs, the
+bull's 7.1 cm at 3.04 s, the cow's 6.3, the skunk's 2.5 and the dog's 2.1: spanz2.mjs, spanz2-tree-*.txt,
+spanz2-v-*.txt), and no triangle of a tail reaches across the obstacle below its top, from at or past one side face to
+at or past the other (spanz2.mjs, every 20 ms; round 2's code had them across the climb's wall from 5.92 s to its end,
+211 readings, and across the window's sill wall at 2.90 s, 5). A triangle between a point pressed onto the top and one
+pressed onto the side does cut the wall's corner (rv3-tridepth.mjs, every 5 ms, each triangle at 91 points:
+tridepth-v-*.txt, tridepth-v-skunk-list.txt): the skunk's low wall up to 2.7 cm on its landing (1.495 to 1.580 s, up to
+17 triangles over 1 cm) and 7.0 at its end (2.355 to 2.400 s, up to 22), its window 2.4 at its end (5.465 to 5.490 s),
+the cow's and donkey's low walls 1.7 and 1.1 (1.42 and 1.40 s), the rest under 1 cm (round 3's code: 2.8, 7.0 and 3.3;
+the cow's 1.7, the donkey's, sheep's and dog's 1.1). Every crossing hands the tail back at rest. Where the skunk's three
+end, its plume's rest lies in the wall behind it (through the climb's wall, 8.2 cm past its far face): the plan ends at
+rest there and the play presses the plume flat against the wall (the battle stance puts it back in the wall in one
+frame); before, the tree left it off rest, and in the body at the window's and the climb's ends (the head 1.9 cm in the
+plume from 5.34 s, the shirt 12.1 cm in it at 6.10 s):
+
+| crossing | mammal | the tail off its rest at the start and the end, as played, before (cm) | after |
+|---|---|---|---|
+| window | skunk | 0.0 and 43.3 | 0.0 and 6.8 |
+| window | dog | 0.0 and 9.7 | 0.0 and 0.0 |
+| low-wall | skunk | 0.0 and 29.2 | 0.0 and 12.5 |
+| low-wall | dog | 0.0 and 85.4 | 0.0 and 0.0 |
+| wall | skunk | 0.0 and 70.1 | 0.0 and 24.2 |
+
+Along the line from R a point deep in the wall goes farther than to its nearest face, so the plume ends the window and
+the low wall farther from its rest than on round 3's code (5.1 and 9.3 cm: 1.34 and 1.35 times), and the battle stance
+takes it back as far in one frame. Every millisecond the press changes where it puts a point by over 1 cm on two of the
+27 crossings (the test's measure, below: the press's own change against the same instants played without it, which reads
+a jump at its full size; test-flesh-dry4.mjs: dry5-v-*.txt): the skunk's window, in 59 milliseconds (in the roll, where
+the plume lies pressed flat under the body, up to 1.33 cm at 2.845 s, and at its end), and its low wall, in 11 at its
+end, as the plume comes home into the wall. Refined to 10 µs (round 4 of the review), the low wall's end is steep, not a
+jump: a point in the wall's far half, 7.9 cm from R (5.75 cm from the far face), goes out along the line from it 2.9
+times as far as its bend moves it, and the press changes 1.78 cm in a millisecond at 2.388 s, 0.02 in 10 µs. At the
+window's end it is steep at 5.466 to 5.469 s (2.02 cm in a millisecond, 0.02 in 10 µs), and from 5.485 to 5.490 s six
+points leaving the lintel by its far face, 0.8 to 2.3 cm above its bottom, are each let go at once, 0.82 to 2.29 cm
+(bandwho.mjs on var-dbg15, var-t30v with squash's band state handed out: bandwho-v-*.txt). The roll is steep as well
+(1.33 cm in a millisecond, 0.01 in 10 µs). On the other 25 crossings the press changes by at most 0.81 cm in a
+millisecond (the skunk's climb), and refined to 10 µs no millisecond over 0.3 cm keeps over 0.1 cm but the window's six
+releases (round 4 of the review). The press breaks in four places: where a point crosses the far face, which it reaches
+only through the wall (on the face a point within a wall's thickness of the top or the bottom goes along it to them, one
+between straight across to the near face; past the face it stays, or goes back to the near face behind a band's way in:
+up to 22.5 cm); at R itself, which no point comes within 7.6 cm of; with neither side barred (the band's way clear of
+the wall's sides, its centre and the pivot over the wall), at the middle line, where a point deeper than R changes
+sides, which no crossing reaches; and where the side a point may not go out by changes under it, so that R moves (up to
+21 cm for a point deep in the wall; the pig foreman's window at 1.368 s, 0.03 cm). Outside a box, a band's way going in
+or out changes its points' press at once (no crossing shows it over 0.3 cm). Round 3's code (a point inside a box to its
+nearest face but the far one, every point of a band whose way went in to the face it went in by) jumped on nine: the
+skunk's window's end 12.9 cm on up to 27 points, as a band's entry face turned at the lintel's corner, its low wall's
+landing 4.9 (15 events: a point at the corner's diagonal flipped from the top to the side, and a whole band went to the
+side) and its end 14.8, the pig foreman's window 1.6 and six other low walls 1.3 to 3.0 (round 3 of the review, as moves
+the press added; as the press's own change, the skunk's two ends read 13.02 and 15.52: dry5-u-skunk.txt). Read every
+1/60 s, as the record then read it (squashjump9.mjs), a jump during a fast bend reads as a fraction of itself: the
+window's 12.9 as 3.3. At 60 frames a second the same instants show the press adding at most 4.1 cm to a point's move in
+a frame at the window's end and 6.1 at the low wall's, its steady part included.
+
+The clearance fit's report reads the bend before the play presses it, as the planner does (through a wall too): its
+tails were within 1 cm on every crossing (the test's cap); now the skunk's plume reaches 44.4 cm under the floor low
+after the window's roll (2.78 s), where it lies pressed flat under the body, and 12.5 and 24.2 cm into the wall as its
+low wall and its climb end (as far as the press would move a point: the low wall's 9.3 to the nearest face); the other
+windows' tails 2.4 to 8.1 cm (the rabbit's at 2.74 s), the other low walls' at most 1.9 (the sheep's at 1.44 s); the
+trunk and the head are as before (fitleft-v-*.txt). The tails' fastest frames (probe-tailjump.mjs: jump-v-*.txt, the
+most a tail point moves in 1/60 s) are lower than before on most crossings (the bull's, cow's, donkey's and dog's low
+walls 31 to 43 cm before, 14 to 31 now; the skunk's low wall 35.9 before, 19.0 now, on its landing at 1.58 s; its climb
+39.7 before, 20.8 now, as the plume comes home at 5.90 s), but more of them are over 10 cm on seven: the skunk's window
+51 (19 before; its fastest 58.9 cm, 61.2 before), the cow's window 8 (1; 27.3 cm, 11.5 before), the bull's 10 (6), the
+donkey's 11 (4), the dog's 6 (3), the skunk's low wall 9 (5), the dog's low wall 6 (5). The final code changes the plans
+of five crossings from round 3's, as the planner reads the new press (through): the skunk's, cow's, pig foreman's and
+dog's low walls, by up to 14.6, 11.5, 6.3 and 22.8 cm at 1.43 to 1.50 s, and the pig foreman's window, 11.7 cm at
+1.34 s; the skunk's window's end and the sheep's and rabbit's low walls change in the press alone (bendcmp.mjs, the
+bends alone: bendcmp-uv-*.txt; diff-u-v.txt).
+
+The physics gates (phantom-wrench 1.2.0, the official rig and the push-only one) on the 25 crossings the fix changes
+(every window and low wall, and the climbs of the skunk, bull, cow, donkey, sheep, rabbit and dog: the pigs' tails do
+not move there), against the tree's (gate-compare-v.mjs: gate-f29-final-t30v.txt; the same instants and readings as
+round 3's code on all 25, on both rigs: gate-f29-final-t30v-vs-t30u.txt). Instants over the limits, official and
+push-only, before and after:
+
+| | before | after |
+|---|---|---|
+| the skunk's window | 90 and 288 | 58 and 228 |
+| the bull's | 13 and 186 | 12 and 185 |
+| the cow's | 5 and 278 | 5 and 278 |
+| the donkey's | 48 and 293 | 51 and 296 (its worst, 282.3% at 2.135 s, as before) |
+| the sheep's | 15 and 136 | 9 and 130 (its worst 342.8% at 2.712 s, now 160.6% at 5.930) |
+| the pig foreman's | 8 and 394 | 6 and 380 |
+| the pig director's | 26 and 310 | 24 and 308 |
+| the rabbit's | 41 and 273 | 14 and 246 (its worst 290.6% at 2.604 s, now 195.4% at 6.039) |
+| the dog's | 15 and 161 | 15 and 161 |
+| the low walls | none and none | the same instants and readings |
+| the seven climbs | none and 135 to 228 | the same instants and readings |
+
+The donkey's: in the window's roll onto its back its tail lies on the floor, before as after (a tail on the floor holds
+the body: traversal-balance.js, supportAt), elsewhere on it after; the readings from 2.65 to 2.95 s move by up to 113
+points of the limit, five instants rising past it (2.83 to 2.85 s) and two falling below (2.68 s, from 113 to 0, and
+2.86 s). No other check of the gates changes.
+
+Building a crossing costs more: the planned pass reads the body at every bend of every sample, both ways, and the climb
+fits its tail again after each round of the balance that plans (wall-climb.js, refit). Built one at a time
+(time-build.mjs: build-v-*.txt, build-v-table.txt), the 27 crossings took 514.4 s, the tree's 169.1 (3.0 times; round
+3's code 547.3 against 174.9, round 2's 448.6 against 193.9). The climbs grew most: the skunk's 54.0 s against 8.0, the
+dog's 42.4 against 5.4, the cow's and bull's 40.5 and 34.0 against 7.0 and 6.6, the donkey's 22.5 against 7.6, though
+its tail does not move: past the tile's edge the wall now reaches their tails, and the planned pass runs. The windows
+took 2.3 times the tree's, the low walls 2.9, the pigs' climbs 1.3 and 1.5. Profiled (round 3's code, the dog's climb,
+71.1 s: prof-f29u, prof-summary.mjs), reading the body against the tail takes three quarters of it (axesDepth 15.2 s,
+back 13.1, volumeAt 11.2, the loop that calls them 9.6, bodyAxes 4.0), the press's reading of a bend (through) 1.3. The
+desktop runs other programs, so a crossing's time varies from run to run, the dog's climb by more than a third (42.4 s
+here, 68.5 in round 3's timing, on the same plan). The battle builds each crossing when its event comes (Integration,
+below): the tree's took 1.6 to 13.2 s, these 3.4 to 54.0; building a crossing ahead of its event, or reading the body
+only where a bend comes near it, is left for later.
+
+- Tried and not kept (make-v16.mjs to make-v29.mjs, make-final6.mjs to make-final15.mjs; the copies var-t29l to
+  var-t29z, var-t30a to var-t30u; the census, probe-tailflesh2.mjs and probe-tailflesh3.mjs, every 40 ms; the press
+  against the bend, squashjump9.mjs, every 1/60 s, and rv3-finejump.mjs, every millisecond):
+
+  | the tail against the body | the census, cm (when) | why not |
+  |---|---|---|
+  | the arms alone, weighed in the fit's every pass (v9) | the skunk's arms out of its plume | the trunk moved: the skunk's window read 250 instants over the gate's limits, not 90 |
+  | the arms alone, in the planned pass (v10) | the skunk's window: the head and the torso out, the boots 11.9 in, the plume 16 into the window's wall low after the roll; the low wall's overalls 14.2 | the rest of the body |
+  | the arms, weighed five other ways (v11 to v15) | the skunk's plume still through the window's wall low after the roll | the rest of the body |
+  | the whole body by its points inside the tail (v16) and squash on the floor and the obstacles (v17) | the skunk's three crossings clear; the rabbit's, sheep's and pig foreman's tails 10.9 to 15.0 into their trousers; the dog's 7.4 under the window's wall | what a tail grows out of counted as flesh; a box on the floor with a bottom |
+  | what the tail grows out of left out (v18) | the rabbit's tail bent to (40, -120) from the start, 12.4 into its overalls | the planner's 3 cm GAP put the unbent tail in contact with the trousers |
+  | the GAP to the body capped at the unbent tail's clearance (v19) | the low wall's straddle: the rabbit's tail 14.5 into its overalls, the sheep's 12.1, the pig foreman's 10.9; the sheep's window 13.5 | a small tail slips between the body's points, into the clothes |
+  | the side of the surface at the body's point nearest the tail, by the points' normals (v20 to v22) | the rabbit's 14.7, then 9.4, 8.6; the pig foreman's 10.9 | too few points within a small tail's reach; the layered clothes (the shirt tucked into the trousers faced the pig foreman's tail between them); the creases |
+  | the body's columns along world y at the centres of the tail's eighths (v23, v24) | the low walls to 6.3 (the donkey's); the windows: the donkey's 9.0, the dog's 7.2, the bull's 6.5 | the eighths are by reach, which tops out at 45% of a long tail: the donkey's mixed the rope and the tuft (radii to 35 cm) |
+  | the same columns at 48 of the tail's own points (v25) | round 1 of the review: the rabbit's and sheep's rest bends read 2.5 and 2.9 cm in at the battle stance, every body point clear, and their tails started and ended every crossing 2 to 3 cm off rest; a 2.3 cm phantom on the bull by a steep face | the rest read along bind y, the pose along world y; a column's vertical extent is not a depth |
+  | the body taken as the larger of its depth and the floor's (v25) | the skunk's plume 1.4 to 5 cm in its overalls low after the window's roll, with bends 9.5 to 11.2 cm clear of the body there | where a bend was deeper in the floor the body cost nothing |
+  | the plan's margins full at every sample (v26) | the skunk's low wall: the followed bend 1 cm off the wall at the end read as contact, and the plan swung the plume 160 degrees off rest | the margins made the follower's clear bend a contact |
+  | the swing left at either end weighed at 2 a degree (var-t30j, round 2's first candidate) | the skunk's three crossings ended with the plume 33.7, 82.7 and 154.0 cm off rest, swung clear of the wall its rest lies in, which the battle stance took back in one frame | the wall's cost outweighed the end's, where the play presses the tail flat against the wall anyway (at 20 a degree 33.7, 27.6, 137.2; at 200, 5.1, 12.9, 91.6; at 2,000, 5.1, 9.3, 16.0: endx/flesh-k*-*.txt) |
+
+  | the press | what it did | why not |
+  |---|---|---|
+  | each point inside a box out through its nearest face (var-t30l, round 2's) | the climb's end: the plume spanned the wall, 77 points up to 8.2 cm past its far face; points flipped between faces from frame to frame, the press adding up to 11.6 cm to a point's move in a frame on the window, 9.75 on the low wall, 14.5 on the climb | a point past the far face was left there; the nearest face changes inside the box |
+  | by the way out, a point inside a box of a band clear of it onto the face its band's centre lies beyond, a box with ends along the wall (make-final7.mjs: var-t30m) | the window, 2.84 to 2.87 s: a ring of the plume whose centre lay before the sill wall reached through it, 28 points up to 6.7 cm past its far face, 26 triangles spanning it; the climb's end the same | the rest of the ring was left |
+  | every point of such a band on the box's side of that face (make-final8.mjs: var-t30n) | the window: 15 frames where the press added over 1 cm, up to 15.4 cm, as the plume's ring curled round the box's end at 2.85 s, through the sill wall | the box's end is no edge of the wall |
+  | without the box's ends (make-final9.mjs: var-t30o) | the low walls: as the hips passed the top's edge the root's points went from its side to its top at once, up to 2.85 cm in a frame | all of a band to one face |
+  | to the nearer of the faces its band's centre lies beyond (make-final10.mjs: var-t30p) | the cow's low wall, 1.443 s: a point 0.1 cm inside the wall's side, its band's centre above the wall, went 4.3 cm onto the top, and dropped back as it left through the side | a band's centre's faces alone |
+  | the obstacle past 2 cm weighed in the plan as the body past its margin (make-final9.mjs to make-final11.mjs: var-t30o to var-t30q) | the plan ended the skunk's low wall and climb with the plume 19.6 and 92.3 cm off rest, clear of the wall its rest lies in | the battle stance takes the tail back in one frame |
+  | any face for a point inside a box whose band's centre lies above or below it (final11 without that weight: var-t30r) | the low wall's last frame: the plume at rest over the wall's top split across it, 24 points from the near face to the far one, 9.0 cm | its triangles through the wall's top |
+  | the plan held at rest at its ends, END 2,000,000 a degree (var-t30s, with that weight) | the plume held clear to the last 50 ms; the low wall's last frame 18.5 cm, the press adding 8.0 | the way home left to the last samples |
+  | the swing near either end past 250 degrees a second times the time to that end charged at END a degree (make-final12.mjs: var-t30t) | the plume came home earlier (the low wall's last 0.1 s, the climb's last 0.37 s), in the grid's 10-degree steps, 8 to 15 cm a frame, the press adding up to 10.9 cm | no smoother, and the press's jump as large |
+  | each point inside a box to its nearest face but the side across the wall from its band's centre, and every point of a band whose way went in to the face it went in by (make-final13.mjs: var-t30u, round 3's) | at 1 ms, the skunk's low wall's landing: a point at the corner's diagonal flipped from the top to the side, 4.9 cm, and a whole band went to the side at once; the window's end 12.9 cm on up to 27 points, as a band's entry face turned at the lintel's corner; the low wall's end 14.8; the pig foreman's window and six other low walls 1.3 to 3.0 | the nearest face changes at a corner's diagonal; all of a band to one face, and that face turns |
+  | a point inside a box, of a band whose way went in, to its own nearest face but the far one (round 3's reviewer: make-h1.mjs) | the jumps as large, on fewer points (the window's end 9.5 cm, the low wall's 14.2); the low wall's plan changed by 14.6 cm | the depth sets the jump's size |
+
+TESTS (tests/natural-traversal.test.mjs): each tailed mammal's test reads, every 20 ms of every crossing with the tail
+read as played, every second point of the tail beyond its root against every other part's mesh and every fourth point of
+every other part against the tail (the winding number; the depth the distance to the nearest triangle), what the tail
+grows out of counted past where it lies at rest (a pair's points inside the other, or within 1 cm of it, at rest, past
+their depth there), at most 0.5 cm deep unless named (FLESH: the windows' skunk 1.1, bull 1.3, sheep 2.2, pig foreman
+0.6, pig director 0.9 and rabbit 2.4 cm; the low walls' bull 0.7, donkey 0.6, sheep, pig foreman and rabbit 0.9; the
+climbs' donkey 1.4, sheep 1.2 and rabbit 1.1, where they read 1.33, 1.14 and 1.04, and 1.33, 1.03 and 0.99 before); no
+point of the tail more than 1 mm under the floor or inside the obstacle, along the wall without end as the press takes
+it; no triangle of the tail reaching across the obstacle below its top, from at or past one side face to at or past the
+other; the press changing where it puts a point of the tail against its bend (the same instant played with the press
+off, on the tail alone) by no more than 1 cm in a millisecond, to the crossing's last part-millisecond (POPS: the
+skunk's window 2.3 and low wall 1.8, its plume coming home into the wall in the last milliseconds; read as how much
+farther a point moves pressed than bent, a jump read short by up to twice the bend's move, the window's 2.29 release as
+1.73, round 4 of the review; read every 20 ms, as the check first did, a jump during a fast bend read as a fraction of
+itself and one between two samples as nothing: the window's 12.9 as 3.2, the cow's and sheep's low walls 0.00 against
+2.44 and 2.99); and at both ends every point of the tail within 0.5 cm of its rest, and every point the play presses
+flat against the floor or the obstacle (lying on a face of it) within 0.5 cm unless named (TAIL_HANDOVER: the skunk's
+window 7, low wall 13 and climb 24.5 cm, its plume pressed flat against the wall its rest lies in, 6.8, 12.5 and 24.2,
+which the battle stance takes back in one frame). On the tree it reads every window and low wall deeper (4.77 to
+15.88 cm and 1.00 to 15.37) and the skunk's climb 16.43, and the skunk's three ends and the dog's window and low wall
+off rest (43.3, 29.2, 70.1; 9.7, 85.4) (test-flesh-dry2.mjs: dry2-tree-*.txt). On round 2's code (var-t30l) triangles of
+the skunk's plume reach across the climb's wall from 5.92 s to its end, 211 readings, and across the window's sill wall
+at 2.90 s, 5 (spanx.mjs: spanx-l-skunk.txt; read only past both faces, as the check first did, none), on
+make-final8.mjs's press (var-dbg8: var-t30n with the press's switch) the window's faces flip, the press changing
+20.22 cm in a millisecond at 2.845 s, 136 milliseconds over 1 cm (dry5-dbg8-skunk-window.txt), and on round 3's
+(var-t30u) the skunk's window 13.02 cm and low wall 15.52, 58 and 37 milliseconds over 1 cm (test-flesh-dry4.mjs:
+dry5-u-skunk.txt). The tails' entries in LEFT (the clearance report reads the bend before the press, through a wall
+too): the skunk's window 44.5 cm, low wall 13 and climb 24.5, the other windows 2.5 to 8.5, the sheep's and pig
+foreman's low walls 2 and 1.4. The test file passes (24 of 24 tests, 642 s). The suite passes (2581 tests).
+
+Left: a cornered tail lies flattened, not curled: low after the window's roll the skunk's plume is pressed flat on the
+floor under the body (its bend 44.4 cm below the floor at 2.78 s); a tail that bends as one piece can only flatten or go
+elsewhere, and one jointed along its length could curl along the floor instead. The small tails and their clothes still
+overlap 2.0 and 2.1 cm past rest as the body folds over them after the window (the rabbit's tail in its overalls, the
+sheep's trousers in its tail: 1.5 and 2.0 s over 1 cm in all); the skunk's overalls lie 2.8 cm in its plume for a moment
+(3.68 s), and the bull's and donkey's tails 1.3 and 1.5 cm in their overalls and shirt low after the window's roll. The
+sheep's short tail dips 10 degrees (2.5 cm) in a crossing's first 60 ms, its trousers within the body's margin of its
+rest. Where the skunk's three crossings end, its plume's rest lies in the wall (through it on the climb): the plume lies
+pressed flat against the wall, 6.8 to 24.2 cm from rest, and the battle stance puts it back in the wall in one frame; a
+battle stance that did not rest the plume in the wall would end that, and the homecoming that follows. It comes home
+there at the near-contact step in the last samples: at the window's end six points leaving the lintel by its far face
+are each let go at once, up to 2.3 cm, and at the low wall's the press moves points up to 2.9 times as far as their
+bend, 6.1 cm more than it in the last frame at 60 frames a second; triangles between points pressed onto the top and
+onto the side cut the wall's corner there, up to 7.0 cm. Some tails whip faster than before (the skunk's window, the
+cow's window). Building a crossing takes longer (3.0 times as long, the dog's climb 7.9 times; the battle builds a
+crossing when its event comes).
+
 ## Integration
 
 The battle adapter matches the contract of Codex's `createSimpleTraversal(model, event, unit)`:

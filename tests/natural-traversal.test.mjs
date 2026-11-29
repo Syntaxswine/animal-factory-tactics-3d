@@ -11,17 +11,19 @@ import {steadyPoles,steadyTurns,createSurfaceProbe,MASS_SEGMENTS,BODY_MASS,smoot
 import {WALL} from '../dist/tactics/wall-climb.js';
 import {WINDOW} from '../dist/tactics/window-dive.js';
 import {LOW_WALL} from '../dist/tactics/wall-vault.js';
-import {edgeBoxes} from '../dist/tactics/traversal-fit.js';
+import {edgeBoxes,createTailBend,TAIL_PRESS} from '../dist/tactics/traversal-fit.js';
 import {rigKey} from '../dist/tactics/idle-motion.js';
 import {IDLE_FITS} from '../dist/tactics/idle-fits.js';
 // The natural crossings (docs/tactics/NATURAL-TRAVERSAL.md) on every mammal, built the way the battle builds a model.
 const MAMMALS=ANIMAL_MOTION_CATALOG.filter(p=>p.id!=='hen'),KINDS=['window','low-wall','wall'];
 const model=p=>{const worker=p.create(JSON.parse(readFileSync(new URL('../dist/tactics/'+p.file,import.meta.url),'utf8')));return {worker,profile:p,posture:createBattlePosture(worker,p),locomotion:createWorkerLocomotion(worker,p)};};
 const crossing=kind=>({id:1,unitId:1,kind,from:{x:0,y:0,z:0},to:{x:1,y:0,z:0}});
-// The deepest trunk, head and tail point each crossing leaves in the floor or the obstacle as it is played (the
-// clearance fit's report, taken again after the balance; a tail's root counts as trunk), in cm: about a centimetre,
-// except the named gaps, which may only shrink (one has grown, by the user's choice: the pig foreman's on the wall,
-// below). 8 cm is right through the 16 cm wall; past that the way out is up.
+// The deepest trunk, head and tail point each crossing leaves in the floor or the obstacle (the clearance fit's report,
+// taken again after the balance; a tail's root counts as trunk; a tail as the fit bends it, before the play presses it
+// flat), in cm: about a centimetre, except the named gaps. The trunk's and the head's may only shrink (one has grown,
+// by the user's choice: the pig foreman's on the wall, below); 8 cm is right through the 16 cm wall, past that the way
+// out is up. The tails' are where the plan leaves a tail to be pressed flat against the floor or a wall (below), a
+// point through the wall read past its far face.
 // Read before the balance (to d3fec1f), the report missed the window's tails, the climb's heads 5 to 8 cm in its wall
 // and the pigs 25 to 40 cm in its floor; read here, it found the pigs' bellies 8 to 16 cm through the top in the straddle.
 const LEFT={'window/pig-foreman/trunk':2,'window/pig-director/trunk':3, // the belly on the sill as the body tips over
@@ -33,7 +35,16 @@ const LEFT={'window/pig-foreman/trunk':2,'window/pig-director/trunk':3, // the b
  'low-wall/pig-director/trunk':2, // the waistcoat on the wall's near edge at the spring
  // the seat resting on the 16 cm top in the straddle (15.6 and 7.9 through it before); the pig foreman's now its
  // trouser fold as its left leg swings over (below)
- 'wall/pig-foreman/trunk':3.5,'wall/pig-director/trunk':3};
+ 'wall/pig-foreman/trunk':3.5,'wall/pig-director/trunk':3,
+ // A tail the plan leaves in the floor or the obstacle lies pressed flat against it as played (traversal-fit.js,
+ // squash): the plan keeps it out of the body before the floor, and the report reads the bend before the press, as far
+ // as the press would move it (the forty-ninth part). The skunk's plume lies under it after the window's roll (44.4 cm
+ // at 2.78 s), and against the wall its rest lies in as the low wall and the climb end (12.5 and 24.2 cm, the climb's
+ // through the wall; the low wall's 9.3 while a point went to the nearest face); the other windows' tails 2.4 to 8.1
+ // cm, the other low walls' to 1.9
+ 'window/skunk/tail':44.5,'window/bull/tail':5,'window/donkey/tail':2.5,'window/sheep/tail':6,'window/pig-foreman/tail':7.5,
+ 'window/pig-director/tail':3.5,'window/rabbit/tail':8.5,'window/dog/tail':8,'low-wall/skunk/tail':13,'low-wall/sheep/tail':2,
+ 'low-wall/pig-foreman/tail':1.4,'wall/skunk/tail':24.5};
 // The pig foreman's was 2 (1.8 cm in at 3.72 s) while its band over the top rested the trouser fold its bent left leg
 // drags under the hip (the hips 60%, the left thigh 40%). Resting its torso instead (wall-climb.js, LEG) takes the
 // gate's phantom force out of its left leg over (3046 N at 3.375 s) and its readings over the gate's limits from 374 to
@@ -46,6 +57,35 @@ const LEFT={'window/pig-foreman/trunk':2,'window/pig-director/trunk':3, // the b
 // threw the body at them as the seat lifted. The rabbit's and dog's furry feet hold from the ankle forward, their heels
 // off the floor.
 const LIFT={rabbit:-3,dog:-2};
+// How deep the tail and the rest of the body may go into each other as played, in cm, past where they lie at rest (0.5
+// unless named; the tail's own check, in each mammal's crossings below). The small tails and their clothes overlap 0.5
+// to 2.4 cm past rest as the body folds over them (the rabbit's tail in its overalls as it rises over its feet after
+// the window, 2.36 at 4.42 s; the sheep's trousers in its tail as it leans over them, 2.11 at 4.08), the bull's tail
+// and the skunk's plume go 1.3 and 1.0 cm into their overalls after the window's roll (2.70, 3.54 s), the bull's 0.6
+// on the low wall's landing (1.44 s); on the climb the donkey's and sheep's trousers and the rabbit's tail 1.0 to 1.3
+// cm (1.33, 1.03 and 0.99 before: the donkey's tail does not move there). The check reads every fourth point of the
+// body: read at every second, as the forty-ninth part's census does, the skunk's overalls lie 2.8 cm in its plume for
+// a moment after the window's roll (3.68 s), the donkey's tail 1.5 cm in its shirt (2.76 s).
+const FLESH={'window/skunk':1.1,'window/bull':1.3,'window/sheep':2.2,'window/pig-foreman':.6,'window/pig-director':.9,'window/rabbit':2.4,
+ 'low-wall/bull':.7,'low-wall/donkey':.6,'low-wall/sheep':.9,'low-wall/pig-foreman':.9,'low-wall/rabbit':.9,'wall/donkey':1.4,
+ 'wall/sheep':1.2,'wall/rabbit':1.1};
+// How far the press (traversal-fit.js, squash) may change, in a millisecond, where it puts a point of the tail against
+// its bend alone, in cm: 1 unless named. The skunk's plume comes home to a rest that lies in the wall at the window's
+// and the low wall's ends, in their last 45 and 60 ms. At the window's, six points leaving the lintel by its far face,
+// 0.8 to 2.3 cm above its bottom, are each let go at once (0.82 to 2.29, 5.485 to 5.490 s); at the low wall's, a point
+// in the wall's far half, 7.9 cm from R, goes out along the line from it 2.9 times as far as its bend moves it (1.78 at
+// 2.388 s). Of the window's 59 milliseconds over 1 cm (the plume pressed flat under the body after the roll, up to
+// 1.33 at 2.845 s) and the low wall's 11, refined to 10 µs only the six releases keep over 0.1 cm: the rest is steep,
+// not a jump (round 4 of the review). Round 3's press (a point inside a box to its nearest face, or with its band to
+// the face the band's way went in by) reads 13.02 at the window's end and 15.52 at the low wall's, make-final8.mjs's
+// 20.22 in the window's sill corner
+const POPS={'window/skunk':2.3,'low-wall/skunk':1.8};
+// How far a point of the tail pressed flat against the floor or the obstacle lies from its rest at either end of a
+// crossing, in cm, which the battle stance takes back in one frame: 0.5 unless named. The skunk's battle stance rests
+// its plume in the wall (the window's lintel, the low wall, the climb's wall), and the press holds the plume out of it
+// to the last frame: 6.8, 12.5 and 24.2 cm (5.1 and 9.3 for the first two while a point went to the nearest face; along
+// the line from R, a point deep in the wall goes farther)
+const TAIL_HANDOVER={'window/skunk':7,'low-wall/skunk':13,'wall/skunk':24.5};
 // The hen hops on her wings (hen-crossing.js). Her body parts stay within 4 cm of clear of the floor and the obstacle,
 // except the tail fan in the last 0.3 s: spreading back to her standing pose, it reaches .54 behind her, into the wall.
 test('the hen hops up and down every obstacle, ends on the next tile and is given back whole',()=>{
@@ -474,6 +514,8 @@ test('a foot that arrives takes the weight over ONSET',()=>{
 });
 for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, ends on the next tile's centre, clears the obstacle and gives the tail back`,()=>{
  const m=model(p),tails=m.worker.parts.filter(x=>/tail/.test(x.name)).map(x=>[x,Float32Array.from(x.geometry.attributes.position.array)]);
+ // a tail's root (createTailBend's isRoot), from a body of its own: the crossings bend this one's tails
+ const restBend=createTailBend(p.create(JSON.parse(readFileSync(new URL('../dist/tactics/'+p.file,import.meta.url),'utf8'))));
  for(const kind of KINDS){
   const hoofQ=()=>{m.worker.root?.updateMatrixWorld?.(true);return [-1,1].map(s=>m.worker.bones.find(b=>b.name==='hoof'+s).getWorldQuaternion(new T.Quaternion()));},stanceQ=hoofQ();
   const motion=createNaturalTraversal(m,crossing(kind),{species:p.id}),bones=Object.fromEntries(m.worker.bones.map(b=>[b.name,b]));
@@ -1078,6 +1120,89 @@ for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, e
      const d=dx||dy||dz?Math.hypot(dx,dy,dz):-Math.min(x-box.min[0],box.max[0]-x,box.max[1]-y,z-box.min[2],box.max[2]-z);if(d<near.d)near={d,t,b,name};}}
    assert.ok(read>0&&Number.isFinite(near.d),`low-wall: read ${read} points of the arms against the wall`);
    assert.ok(near.d>=.01,`low-wall: a point of the ${near.name} (${near.b}) is ${(100*near.d).toFixed(2)} cm outside the wall at ${near.t.toFixed(3)} s (1 cm at least; inside if negative)`);}
+  // The tail keeps out of the body, and out of the floor and the obstacle as played (traversal-fit.js: createTailBend's
+  // fleshDepth, by the body's points inside the tail and the tail's core points inside the body's columns, and squash,
+  // which presses it flat against the floor and the obstacle; the user's report, 2026-11-28: "the tail is phasing
+  // through the arm. it should be flexible, but it should not be able to go through flesh"). Every 20 ms of every
+  // crossing, with the tail read as played (live: read once, as made, a tail stays in whatever bend the build last
+  // left, and such a probe put the skunk's hand 15 cm inside a plume the played tail cleared): no point of another part
+  // (every 4th) lies inside the tail, nor a point of the tail beyond its root (every 2nd; createTailBend's isRoot)
+  // inside another part, deeper than FLESH allows (0.5 cm unless named); inside by the winding number over the other's
+  // triangles (only points within its box 1 cm wider are asked), the depth the distance to the nearest of them; a
+  // part's point whose nearest triangle of the tail is all the root's is the root's business. What the tail grows out
+  // of counts only past its depth at rest: a pair's points inside the other, or within 1 cm of it, with the body at
+  // rest (its bind pose, the tail as made) are read past their depth there (left out, they hid the rabbit's and the
+  // sheep's tails going 1.3 to 4.8 cm deeper into their clothes). No point of the tail lies more than 1 mm under the
+  // floor or inside the obstacle (a box on the floor goes down into it; along the wall without end, as squash presses),
+  // and no triangle of it reaches across the obstacle below its top, from at or past one side face to at or past the
+  // other (pressed point by point through the nearest face, the skunk's plume lay through the climb's wall at its end,
+  // no point of it inside, triangles across it from 5.92 s, 211 readings every 20 ms; read only past both faces, as a
+  // pressed point lies on one, none). Every millisecond the press changes where it puts a point of the tail against its
+  // bend (the same instant played with it off: TAIL_PRESS) by no more than 1 cm, unless POPS names more (pressed point
+  // by point, points flipped between two faces of the window's sill, 3 to 8 cm each way). And at both ends the tail is
+  // back at rest, for the battle stance takes it from there in one frame: every point within 0.5 cm of where it rests,
+  // but those the play presses flat against the floor or the obstacle (lying on its face) where the tail's rest lies in
+  // them (the skunk's plume in the wall behind it where its three crossings end).
+  // Before (the tails kept out of the floor and the obstacles only), every window and every low wall read deeper than
+  // 0.5 cm, 4.77 to 15.88 and 1.00 to 15.37 cm: the skunk's head 15.88 cm inside its plume in the window's squat
+  // (3.00 s), its right forearm 11.23 in it on the low wall's landing (1.66 s), its left 16.43 on the climb's way down
+  // (4.60 s); every other tail in its own clothes, the dog's 15.37 cm in its jacket on the low wall.
+  if(tails.length){const D=motion.duration,pr=createSurfaceProbe(m.worker,{stride:1,live:q=>/tail/.test(q.name)});motion.apply(0);pr.update();
+   let X=pr.x,Y=pr.y,Z=pr.z;const first={};for(let i=0;i<pr.count;i++)if(first[pr.names[pr.part[i]]]===undefined)first[pr.names[pr.part[i]]]=i;
+   const tris=q=>{const g=q.geometry,ix=g.index,k=first[q.name],n=ix?ix.count/3:g.attributes.position.count/3,out=[];for(let j=0;j<n;j++)out.push([0,1,2].map(c=>k+(ix?ix.getX(3*j+c):3*j+c)));return out;};
+   const verts=(q,every,keep)=>{const k=first[q.name],out=[];for(let v=0;v<q.geometry.attributes.position.count;v+=every)if(!keep||keep(v))out.push(k+v);return out;};
+   const wind=(i,T)=>{const px=X[i],py=Y[i],pz=Z[i];let s=0;for(const [a,b,c] of T){const ax=X[a]-px,ay=Y[a]-py,az=Z[a]-pz,bx=X[b]-px,by=Y[b]-py,bz=Z[b]-pz,cx=X[c]-px,cy=Y[c]-py,cz=Z[c]-pz,la=Math.hypot(ax,ay,az),lb=Math.hypot(bx,by,bz),lc=Math.hypot(cx,cy,cz);
+    s+=2*Math.atan2(ax*(by*cz-bz*cy)+ay*(bz*cx-bx*cz)+az*(bx*cy-by*cx),la*lb*lc+(ax*bx+ay*by+az*bz)*lc+(ax*cx+ay*cy+az*cz)*lb+(bx*cx+by*cy+bz*cz)*la);}return s/(4*Math.PI);};
+   const tri=(i,a,b,c)=>{const px=X[i],py=Y[i],pz=Z[i],ax=X[a],ay=Y[a],az=Z[a],abx=X[b]-ax,aby=Y[b]-ay,abz=Z[b]-az,acx=X[c]-ax,acy=Y[c]-ay,acz=Z[c]-az,apx=px-ax,apy=py-ay,apz=pz-az,d1=abx*apx+aby*apy+abz*apz,d2=acx*apx+acy*apy+acz*apz;if(d1<=0&&d2<=0)return Math.hypot(apx,apy,apz);
+    const bpx=px-X[b],bpy=py-Y[b],bpz=pz-Z[b],d3=abx*bpx+aby*bpy+abz*bpz,d4=acx*bpx+acy*bpy+acz*bpz;if(d3>=0&&d4<=d3)return Math.hypot(bpx,bpy,bpz);const vc=d1*d4-d3*d2;if(vc<=0&&d1>=0&&d3<=0){const v=d1/(d1-d3);return Math.hypot(apx-v*abx,apy-v*aby,apz-v*abz);}
+    const cpx=px-X[c],cpy=py-Y[c],cpz=pz-Z[c],d5=abx*cpx+aby*cpy+abz*cpz,d6=acx*cpx+acy*cpy+acz*cpz;if(d6>=0&&d5<=d6)return Math.hypot(cpx,cpy,cpz);const vb=d5*d2-d1*d6;if(vb<=0&&d2>=0&&d6<=0){const w=d2/(d2-d6);return Math.hypot(apx-w*acx,apy-w*acy,apz-w*acz);}
+    const va=d3*d6-d5*d4;if(va<=0&&d4-d3>=0&&d5-d6>=0){const w=(d4-d3)/((d4-d3)+(d5-d6));return Math.hypot(bpx-w*(X[c]-X[b]),bpy-w*(Y[c]-Y[b]),bpz-w*(Z[c]-Z[b]));}const k=1/(va+vb+vc),v=vb*k,w=vc*k;return Math.hypot(apx-abx*v-acx*w,apy-aby*v-acy*w,apz-abz*v-acz*w);};
+   const box=V=>{const b=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];for(const i of V){b[0]=Math.min(b[0],X[i]);b[1]=Math.min(b[1],Y[i]);b[2]=Math.min(b[2],Z[i]);b[3]=Math.max(b[3],X[i]);b[4]=Math.max(b[4],Y[i]);b[5]=Math.max(b[5],Z[i]);}return b;};
+   const inBox=(i,b)=>X[i]>b[0]-.01&&X[i]<b[3]+.01&&Y[i]>b[1]-.01&&Y[i]<b[4]+.01&&Z[i]>b[2]-.01&&Z[i]<b[5]+.01;
+   // the body at rest: each part's points in its bind space (the tails as made)
+   const BX=new Float32Array(pr.count),BY=new Float32Array(pr.count),BZ=new Float32Array(pr.count);
+   for(const q of m.worker.parts){const k=first[q.name],e=q.bindMatrix.elements,src=tails.find(([x])=>x===q)?.[1]??q.geometry.attributes.position.array;for(let v=0;v<src.length/3;v++){const x=src[3*v],y=src[3*v+1],z=src[3*v+2];BX[k+v]=e[0]*x+e[4]*y+e[8]*z+e[12];BY[k+v]=e[1]*x+e[5]*y+e[9]*z+e[13];BZ[k+v]=e[2]*x+e[6]*y+e[10]*z+e[14];}}
+   const grown=(P,Q,T)=>{X=BX;Y=BY;Z=BZ;const b=box(Q),out=new Map();for(const i of P){if(!inBox(i,b))continue;let e=Infinity;for(const [a,bb,c] of T)e=Math.min(e,tri(i,a,bb,c));const ins=Math.abs(wind(i,T))>.5;if(e<.01||ins)out.set(i,ins?e:0);}X=pr.x;Y=pr.y;Z=pr.z;return out;};
+   const pairs=[];for(const [tl] of tails){const k=first[tl.name],tt=tris(tl),tv=verts(tl,2,v=>!restBend.isRoot(tl.name,v)),tAll=verts(tl,1),rootTri=tt.map(T=>T.every(i=>restBend.isRoot(tl.name,i-k)));
+    for(const q of m.worker.parts.filter(q=>!/tail/.test(q.name))){const qt=tris(q),qAll=verts(q,1),qv=verts(q,4);
+     pairs.push({what:`the ${tl.name} in the ${q.name}`,P:tv,T:qt,B:qAll,ex:grown(tv,qAll,qt)},{what:`the ${q.name} in the ${tl.name}`,P:qv,T:tt,B:tAll,ex:grown(qv,tAll,tt),skip:rootTri});}}
+   const boxes=kind==='window'?edgeBoxes(WINDOW.edge,WINDOW.half,[[0,WINDOW.sill],[WINDOW.top,2]]):kind==='low-wall'?edgeBoxes(LOW_WALL.edge,LOW_WALL.half,[[0,LOW_WALL.top]]):edgeBoxes(WALL.edge,WALL.half,[[0,WALL.top]]);
+   let worst={d:0},under={d:0},inObs={d:0},asked=0,span={n:0},pops={n:0,d:0};const tailTris=tails.map(([tl])=>[tl.name,tris(tl)]);
+   for(let k=0;k*.02<=D+1e-9;k++){const t=Math.min(D,k*.02);motion.apply(t/D);pr.update();
+    for(const [name,TT] of tailTris)for(const [a,b,c] of TT)for(const o of boxes){const lo=o.min[1]>0?o.min[1]:-Infinity;
+     if(Math.min(X[a],X[b],X[c])<=o.min[0]+1e-4&&Math.max(X[a],X[b],X[c])>=o.max[0]-1e-4&&Math.max(Y[a],Y[b],Y[c])<o.max[1]&&Math.min(Y[a],Y[b],Y[c])>lo){if(!span.n)span.t=t;span.n++;span.name=name;}}
+    for(const P of pairs){const b=box(P.B);for(const i of P.P){if(!inBox(i,b))continue;asked++;if(Math.abs(wind(i,P.T))<=.5)continue;let e=Infinity,near=-1;P.T.forEach(([a,bb,c],j)=>{const f=tri(i,a,bb,c);if(f<e){e=f;near=j;}});if(P.skip?.[near])continue;const past=e-(P.ex.get(i)??0);if(past>worst.d)worst={d:past,t,what:P.what};}}
+    for(const [tl] of tails)for(const i of verts(tl,1)){const x=X[i],y=Y[i];if(-y>under.d)under={d:-y,t,name:tl.name};
+     for(const o of boxes){if(x<=o.min[0]||x>=o.max[0]||o.min[1]>0&&y<=o.min[1]||y>=o.max[1])continue;const e=Math.min(x-o.min[0],o.max[0]-x,o.max[1]-y,o.min[1]>0?y-o.min[1]:Infinity);if(e>inObs.d)inObs={d:e,t,name:tl.name};}}
+    }
+   // the press every millisecond, on the tail alone, to the crossing's last part-millisecond: how far it changes where
+   // it puts a point against its bend (the same instant played with it off) since the millisecond before. A jump reads
+   // at its full size, whatever the bend does; a steep but continuous press reads its steepness times the bend's move
+   // in a millisecond, under a centimetre. Read as how much farther a point moves pressed than bent, a jump read short
+   // by up to twice the bend's move (the window's 2.29 cm release as 1.73: round 4 of the review); read every 20 ms, a
+   // jump during a fast bend read as a fraction of it, and one between two samples as nothing (round 3)
+   {const pt=createSurfaceProbe(m.worker,{stride:1,include:q=>/tail/.test(q.name),live:()=>true}),n=3*pt.count,P0=new Float32Array(n),P1=new Float32Array(n),A=new Float32Array(n);
+    const K=Math.ceil(D/.001-1e-9);for(let k=0;k<=K;k++){const t=Math.min(D,k*.001);motion.apply(t/D);pt.update();for(let i=0;i<pt.count;i++){A[3*i]=pt.x[i];A[3*i+1]=pt.y[i];A[3*i+2]=pt.z[i];}
+     TAIL_PRESS.on=false;motion.apply(t/D);pt.update();TAIL_PRESS.on=true;for(let i=0;i<pt.count;i++){P1[3*i]=A[3*i]-pt.x[i];P1[3*i+1]=A[3*i+1]-pt.y[i];P1[3*i+2]=A[3*i+2]-pt.z[i];}
+     if(k){let ex=0;for(let i=0;i<n;i+=3){const e=Math.hypot(P1[i]-P0[i],P1[i+1]-P0[i+1],P1[i+2]-P0[i+2]);if(e>ex)ex=e;}
+      if(ex>.01){pops.n++;if(ex>pops.d){pops.d=ex;pops.t=t;}}}
+     P0.set(P1);}}
+   const cap=FLESH[`${kind}/${p.id}`]??.5;assert.ok(asked>0,`${kind}: no point of the body or the tail came within reach of the other`);
+   assert.ok(100*worst.d<=cap,`${kind}: ${worst.what} ${(100*worst.d).toFixed(2)} cm deep at ${worst.t?.toFixed(2)} s (${cap} at most)`);
+   assert.ok(under.d<=.001,`${kind}: the ${under.name} is ${(100*under.d).toFixed(2)} cm under the floor at ${under.t?.toFixed(2)} s`);
+   assert.ok(inObs.d<=.001,`${kind}: the ${inObs.name} is ${(100*inObs.d).toFixed(2)} cm inside the obstacle at ${inObs.t?.toFixed(2)} s`);
+   assert.ok(span.n===0,`${kind}: ${span.n} triangles of the ${span.name} reach across the obstacle below its top, the first at ${span.t?.toFixed(2)} s`);
+   const pcap=POPS[`${kind}/${p.id}`]??1;
+   assert.ok(100*pops.d<=pcap,`${kind}: the press changes where it puts a point of the tail against its bend by ${(100*pops.d).toFixed(2)} cm in a millisecond, at ${pops.t?.toFixed(4)} s (${pcap} at most; ${pops.n} milliseconds over 1 cm)`);
+   // a point pressed flat against the obstacle lies on a face of it (along the wall without end, as squash presses)
+   const onFace=(o,x,y,z)=>{const e=1e-4,inY=y<o.max[1]+e&&(o.min[1]<=0||y>o.min[1]-e),inX=x>o.min[0]-e&&x<o.max[0]+e;
+    return inY&&(Math.abs(x-o.min[0])<e||Math.abs(x-o.max[0])<e)||inX&&(Math.abs(y-o.max[1])<e||o.min[1]>0&&Math.abs(y-o.min[1])<e);};
+   for(const progress of [0,1]){motion.apply(progress);pr.update();let off=0,pressed=0;
+    for(const [tl,base] of tails){const a=tl.geometry.attributes.position.array,k=first[tl.name];for(let v=0;v<a.length/3;v++){const d=Math.hypot(a[3*v]-base[3*v],a[3*v+1]-base[3*v+1],a[3*v+2]-base[3*v+2]),i=k+v;
+     if(d<=.005)continue;if(Math.abs(Y[i])<1e-4||boxes.some(o=>onFace(o,X[i],Y[i],Z[i]))){if(d>pressed)pressed=d;}else if(d>off)off=d;}}
+    assert.ok(100*off<=.5,`${kind}: a point of the tail not pressed against the floor or the obstacle is ${(100*off).toFixed(2)} cm off its rest at progress ${progress} (0.5 at most; the pressed ${(100*pressed).toFixed(2)})`);
+    const hcap=TAIL_HANDOVER[`${kind}/${p.id}`]??.5;
+    assert.ok(100*pressed<=hcap,`${kind}: a point of the tail pressed against the floor or the obstacle is ${(100*pressed).toFixed(2)} cm off its rest at progress ${progress}, which the battle stance takes back in one frame (${hcap} at most)`);}}
   // Cut short where the tail is bent (as a casualty ends a crossing), the tail still comes back exactly.
   motion.apply(.6);motion.dispose();for(const [part,base]of tails)assert.deepEqual(part.geometry.attributes.position.array,base,`${kind}: the ${part.name} is not given back`);}
 });

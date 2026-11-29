@@ -469,8 +469,8 @@ export function createWindowDive(worker,profile={id:'horse'}){
  seatBand();steady=steadyPoles(D,t=>limbSample(body,spec(t)));seatBand();steady=steadyPoles(D,t=>limbSample(body,spec(t)));turns();
  // Balance: the centre of mass planned against what holds the body at each moment, the hips moved to follow it. It
  // runs on the hands' final turns (a palm's angle decides when it first touches), which are then found again.
- // the tails as played (the fit's bend, the base squashed onto the floor), for the balance's contacts too
- const playTail=t=>{const [a,b]=fit.tail(t);tails.set(a*DEG,b*DEG);tails.squash(body.root);};
+ // the tails as played (the fit's bend, pressed flat on the floor and the wall: squash), for the balance's contacts too
+ const TAIL_BOXES=edgeBoxes(WINDOW.edge,WINDOW.half,[[0,WINDOW.sill],[WINDOW.top,2]]),playTail=t=>{const [a,b]=fit.tail(t);tails.set(a*DEG,b*DEG);tails.squash(body.root,TAIL_BOXES);};
  const bal=balanceTraversal({duration:D,probe:contactProbe(worker,tails),obstacles:edgeBoxes(WINDOW.edge,WINDOW.half,[[0,WINDOW.sill],[WINDOW.top,2]]),pose:t=>{const P=body.pose(spec(t),'balance');playTail(t);return P;},com:P=>body.com(P),setMove:m=>{balance=m;},base:t=>fit.trunk(t).add(onSill(t)).add(onSeat(t)).toArray(),
   // sitting, the plan keeps the authored path: its own hips' move lifted the seat off the floor, and the next round,
   // finding the feet alone under a centre of mass 30 cm behind them, dragged it forward until the knees locked and the

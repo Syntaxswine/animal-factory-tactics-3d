@@ -1,5 +1,5 @@
 import * as T from './vendor/three.module.js';
-import {V,Q,DEG,clamp,smooth,track,relQ} from './traversal-pose.js';
+import {V,Q,DEG,clamp,smooth,track,relQ,createSurfaceProbe} from './traversal-pose.js';
 // Fitting the traversals (docs/tactics/NATURAL-TRAVERSAL.md) to every mammal. The keys were written on the horse.
 // All the mammals share its skeleton except the pig foreman (shorter legs, lower hips), but their surfaces differ:
 // tails, horns, ears, snouts, bellies and kit. A hips key held up by the legs is scaled to the character's own legs,
@@ -31,11 +31,171 @@ export function bodyFit(body,probe){
 // a third of the way at its edge, the skunk's plume root rose 2.2 to 3 cm off the floor as the body lay back on it in
 // the window's roll, which turns about it, and the phantom-wrench rig found nothing under the body). The turn grows
 // from the root's edge, so the base just beyond, turned less than half the way, cannot get far out of anything's way
-// either: it is fitted out of the obstacles alone, and pressed into the floor it squashes onto it (squash), as the root
-// does (the roll reads every second point of the body: the bull's rocking seat put a root point between them 3.1 cm in).
-// The rest of the tail is fitted at every point (at every third, the bull's coarse tube hid its underside, 2.2 cm in
-// the floor as it rose). restore() puts the surface back exactly.
+// either: it is fitted out of the obstacles alone (the roll reads every second point of the body: the bull's rocking
+// seat put a root point between them 3.1 cm in). The rest of the tail is fitted at every point (at every third, the
+// bull's coarse tube hid its underside, 2.2 cm in the floor as it rose). The tail keeps out of the body too (fleshDepth),
+// and what the fit leaves of it in the floor or an obstacle the play presses flat against it (squash): the tail is
+// flexible, the body is not. restore() puts the surface back exactly.
 const ROOT=.35;
+// How near a tail at rest another part's point may lie and still be what the tail grows out of: the clothes it comes
+// out through (createTailBend, attachedOf).
+const ATTACH=.01;
+// How far outside a tail's box at rest a body point, turned back, may lie and still be looked up in the tail's volume
+// (fleshDepthAt): farther, it is more than 12 cm off the tail (the grid's distances are within a cell), past anything the
+// planner tells apart (its GAP and NEAR, the margin's cap, a group's 5 cm).
+const FAR=.15;
+// The press (createTailBend's squash) on or off: the tests play a frame both ways to see what the press adds to how far
+// a point moves in it (round 2: squash's faces flipped, points jumping up to 14.5 cm in a frame).
+export const TAIL_PRESS={on:true};
+// A tail's way out from its root against an obstacle's box, for pressing it out of the box (squash) and for the planner
+// (through): the centre of its fitted points in each BAND of distance from the pivot at rest, from the pivot outward.
+// Where that way goes into the box, or through it between two centres, every point of the tail from there out that lies
+// behind the box on the box's side of the face it went in by, within the box's other extents (its shadow), goes back
+// onto that face, until the way comes back out by it. Elsewhere a point behind the wall from its band's centre beside
+// it, within its other extents, goes onto the centre's side (the ring of a plume whose centre lay before the window's
+// sill wall reached through it); past a box whose band's centre lies above or below it, a point stays (a ring hanging
+// past the wall's edge hangs). A point inside the box goes out along the line from a point R of the box (fanPress). R
+// lies on the far side, the one the point may not go out by (across the wall from the side its band's way went in by,
+// if it went in by a side; else from its band's centre beside the wall; else from the pivot), a wall's thickness in
+// from the top (and from the bottom of a box clear of the floor; in one shorter than two thicknesses, at its middle
+// height), so the line leaves by the top, the bottom or the near side, never the far one; a point deeper than R goes
+// straight out to the near side. Either side open, R lies on the middle line half a thickness in, and a point deeper
+// than R goes to the nearer side. A box's faces here are its two sides across the wall (x), its top, and the bottom of
+// a box clear of the floor; its ends are not, and along the wall it has none, for the wall goes on past the tile's edge
+// (the skunk's plume curled round the window box's end, its ring through the sill wall). Pressed point by point through
+// the nearest face, a point through the 16 cm wall was left past it and the plume spanned the wall (the skunk's climb's
+// end, 77 points up to 8.2 cm past its far face), and points flipped between faces from frame to frame (round 2 of the
+// review). This press puts a point inside a box on a face it may go out by at up to 1.41 times its distance to the
+// nearest of them, the least a press with no jump there can (round 4 of the review). It breaks in four places. Where a
+// point crosses the far face, which it reaches only through the wall: on the face a point within a wall's thickness of
+// the top or the bottom goes along it to them, one between straight across to the near face; past the face a point
+// stays, or goes back to the near face behind a band's way in, up to 22.5 cm from where it went on the face (the
+// skunk's plume leaving the window's lintel by its far face in the window's last 10 ms: six points 0.8 to 2.3 cm above
+// its bottom, each let go at once). At R itself. Either side open, at the middle line, where a point deeper than R
+// changes sides. And where the side a point may not go out by changes under it (its band's way going in by a side or
+// not, its band's centre or the pivot crossing a side), R moves: up to 21 cm for a point deep in the wall (the pig
+// foreman's window at 1.368 s, 0.03 cm). Near R it is steep: a point 7.9 cm from R moves 2.9 times as far as its bend
+// moves it (the low wall's end: the press changes 1.78 cm in a millisecond, 0.02 in 10 µs). Outside a box, a band's way
+// going in or out changes its points' press at once (no crossing shows it over 0.3 cm). To the nearest face but the
+// side across the wall, a point at a corner's diagonal flipped (the skunk's low wall's landing, 4.9 cm in a
+// millisecond); to the face its band's way went in by, a whole band turned at once, and the face itself turned at a
+// corner (the window's end 12.9 cm, the low wall's 14.8: round 3).
+const BAND=.02;
+// the face (0 the -x side, 1 the +x side, 2 the bottom of a box clear of the floor, 3 the top) whose plane lies
+// farthest between a point outside the box and the box: the side the point lies on
+const sideOf=(b,x,y)=>{let f=0,s=b.min[0]-x,t;if((t=x-b.max[0])>s){s=t;f=1;}if(b.min[1]>0&&(t=b.min[1]-y)>s){s=t;f=2;}if((t=y-b.max[1])>s)f=3;return f;};
+const inBox=(b,x,y)=>x>b.min[0]&&x<b.max[0]&&(b.min[1]<=0||y>b.min[1])&&y<b.max[1];
+// the face nearest a point inside the box (the way out of a pivot that lies inside it)
+const nearestFace=(b,x,y)=>{let f=0,s=x-b.min[0],t;if((t=b.max[0]-x)<s){s=t;f=1;}if(b.min[1]>0&&(t=y-b.min[1])<s){s=t;f=2;}if((t=b.max[1]-y)<s)f=3;return f;};
+// whether the way from one centre to the next, both outside the box, passes through it between them
+const crosses=(b,ax,ay,az,x,y,z)=>{const lo=b.min[1]>0?b.min[1]:-Infinity;
+ if((ax<b.min[0]&&x>b.max[0])||(ax>b.max[0]&&x<b.min[0])){const yc=ay+((b.min[0]+b.max[0])/2-ax)/(x-ax)*(y-ay);return yc<b.max[1]&&yc>lo;}
+ if(b.min[1]>0&&((ay<b.min[1]&&y>b.max[1])||(ay>b.max[1]&&y<b.min[1]))){const xc=ax+((b.min[1]+b.max[1])/2-ay)/(y-ay)*(x-ax);return xc>b.min[0]&&xc<b.max[0];}
+ return false;};
+// the way out against a box: out[i] the face band i went in by, -1 where its way is clear of the box (C: the bands'
+// centres from the pivot (px, py, pz) out, NaN for a band with no point, which keeps the way as it was)
+const spineWalk=(b,px,py,pz,C,nb,out)=>{let e=-1,qx=px,qy=py,qz=pz;
+ for(let i=0;i<nb;i++){const x=C[3*i];if(x!==x){out[i]=e;continue;}const y=C[3*i+1],z=C[3*i+2];
+  if(e<0){if(inBox(b,x,y))e=inBox(b,qx,qy)?nearestFace(b,qx,qy):sideOf(b,qx,qy);else if(crosses(b,qx,qy,qz,x,y,z))e=sideOf(b,qx,qy);}
+  else if(!inBox(b,x,y)&&sideOf(b,x,y)===e)e=-1;
+  out[i]=e;qx=x;qy=y;qz=z;}};
+// where a point goes against a box (pointFace: the face it lands on, f, and the point, x and y) and how far: inside the
+// box along the line from R (fanPress), behind it onto a face's plane (shadowDepth; negative where it lies before the
+// face); -Infinity where it goes nowhere
+const pointFace={f:-1,x:0,y:0};
+const onFace=(b,f,x,y)=>{pointFace.f=f;pointFace.x=f===0?b.min[0]:f===1?b.max[0]:x;pointFace.y=f===2?b.min[1]:f===3?b.max[1]:y;};
+const fanPress=(b,near,x,y)=>{const x0=b.min[0],x1=b.max[0],y0=b.min[1],y1=b.max[1],raised=y0>0,w=near>=0?x1-x0:(x1-x0)/2,mid=raised?(y0+y1)/2:-Infinity;
+ const rx=near===1?x0:near===0?x1:(x0+x1)/2,top=Math.max(y1-w,mid),bot=raised?Math.min(y0+w,mid):-Infinity,ry=y>top?top:y<bot?bot:NaN;
+ if(ry===ry){const dx=x-rx,dy=y-ry;let t=Infinity,f=-1;if(dy>0){t=(y1-ry)/dy;f=3;}else if(dy<0){t=(y0-ry)/dy;f=2;}
+  if(dx>0&&near!==0){const u=(x1-rx)/dx;if(u<t){t=u;f=1;}}else if(dx<0&&near!==1){const u=(x0-rx)/dx;if(u<t){t=u;f=0;}}
+  if(t<Infinity){const ex=rx+t*dx,ey=ry+t*dy;pointFace.f=f;pointFace.x=ex;pointFace.y=ey;return Math.hypot(ex-x,ey-y);}}
+ const g=near>=0?near:x-x0<=x1-x?0:1;onFace(b,g,x,y);return g?x1-x:x-x0;};
+const pressDepth=(b,st,C,s,px,py,x,y,z)=>{const e=st[s],cx=C[3*s],qx=cx===cx?cx:px,side=qx<b.min[0]?0:qx>b.max[0]?1:-1;
+ if(inBox(b,x,y))return fanPress(b,e===0||e===1?e:side>=0?side:px<b.min[0]?0:px>b.max[0]?1:-1,x,y);
+ if(e>=0){const d=shadowDepth(b,e,x,y,z);onFace(b,e,x,y);return d;}
+ if(side<0){pointFace.f=-1;return -Infinity;}const d=shadowDepth(b,side,x,y,z);onFace(b,side,x,y);return d;};
+// how far a point lies on the box's side of face f within the box's other extents (in it or in its shadow; negative
+// before the face), -Infinity outside those extents; along the wall (z) without end
+const shadowDepth=(b,f,x,y,z)=>{
+ if(f<2){if(y>=b.max[1]||(b.min[1]>0&&y<=b.min[1]))return -Infinity;return f===0?x-b.min[0]:b.max[0]-x;}
+ if(x<=b.min[0]||x>=b.max[0])return -Infinity;return f===2?y-b.min[1]:b.max[1]-y;};
+const FACE_N=[[-1,0,0],[1,0,0],[0,-1,0],[0,1,0]];
+// each point's band and each fitted point's, by its distance from the pivot at rest (nb bands)
+const bandsOf=(base,pivot,sample,n,len)=>{const nb=Math.floor(len/BAND)+1,vband=new Uint16Array(n);
+ for(let i=0;i<n;i++)vband[i]=Math.min(nb-1,Math.floor(Math.hypot(base[3*i]-pivot.x,base[3*i+1]-pivot.y,base[3*i+2]-pivot.z)/BAND));
+ return {nb,vband,sband:Uint16Array.from(sample,i=>vband[i])};};
+// the bands' centres of N points (x, y, z), NaN for a band with none
+const centresOf=(sband,nb,pts,N,out=new Float32Array(3*nb))=>{const cnt=new Uint16Array(nb);out.fill(0);
+ for(let k=0;k<N;k++){const s=sband[k];out[3*s]+=pts[3*k];out[3*s+1]+=pts[3*k+1];out[3*s+2]+=pts[3*k+2];cnt[s]++;}
+ for(let s=0;s<nb;s++)if(cnt[s]){out[3*s]/=cnt[s];out[3*s+1]/=cnt[s];out[3*s+2]/=cnt[s];}else out[3*s]=out[3*s+1]=out[3*s+2]=NaN;return out;};
+// A tail's volume at rest, for keeping the body out of it (createTailBend, fleshDepth): a signed distance grid over its
+// mesh in the mesh's own space, negative inside, in metres, its cells 1 cm or as large as keeps them to 150,000. A cell
+// is inside by the parity of a line's crossings of the mesh through its centre, along each axis in turn, two of the
+// three agreeing (a line through an edge counts it twice and costs the cell one vote, not its side); its distance is to
+// the nearest cell of the other side (Felzenszwalb and Huttenlocher's exact transform, an axis at a time), less half a
+// cell, the surface lying between the two. Every tail on the eleven is closed: each edge joins two triangles.
+function tailVolume(pos,index,pad=.08){
+ const n=pos.length/3,lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
+ for(let i=0;i<n;i++)for(let a=0;a<3;a++){lo[a]=Math.min(lo[a],pos[3*i+a]);hi[a]=Math.max(hi[a],pos[3*i+a]);}
+ const ext=hi.map((v,a)=>v-lo[a]+2*pad),h=Math.max(.01,Math.cbrt(ext[0]*ext[1]*ext[2]/15e4)),min=lo.map(v=>v-pad),N=ext.map(e=>Math.ceil(e/h)+1),cells=N[0]*N[1]*N[2];
+ const c=[0,0,0],at=()=>(c[2]*N[1]+c[1])*N[0]+c[0],tri=[];
+ if(index)for(let f=0;f<index.length;f+=3)tri.push([index[f],index[f+1],index[f+2]]);else for(let f=0;f<n;f+=3)tri.push([f,f+1,f+2]);
+ const votes=new Uint8Array(cells);
+ for(let a=0;a<3;a++){const u=(a+1)%3,w=(a+2)%3,hits=new Map();
+  for(const [i0,i1,i2] of tri){const u0=pos[3*i0+u],w0=pos[3*i0+w],u1=pos[3*i1+u],w1=pos[3*i1+w],u2=pos[3*i2+u],w2=pos[3*i2+w],det=(u1-u0)*(w2-w0)-(u2-u0)*(w1-w0);if(Math.abs(det)<1e-14)continue;
+   for(let iu=Math.max(0,Math.ceil((Math.min(u0,u1,u2)-min[u])/h));iu<=Math.min(N[u]-1,Math.floor((Math.max(u0,u1,u2)-min[u])/h));iu++)for(let iw=Math.max(0,Math.ceil((Math.min(w0,w1,w2)-min[w])/h));iw<=Math.min(N[w]-1,Math.floor((Math.max(w0,w1,w2)-min[w])/h));iw++){
+    const U=min[u]+iu*h,W=min[w]+iw*h,l1=((U-u0)*(w2-w0)-(u2-u0)*(W-w0))/det,l2=((u1-u0)*(W-w0)-(U-u0)*(w1-w0))/det;if(l1<0||l2<0||l1+l2>1)continue;
+    const key=iw*N[u]+iu;let L=hits.get(key);if(!L)hits.set(key,L=[]);L.push(pos[3*i0+a]+l1*(pos[3*i1+a]-pos[3*i0+a])+l2*(pos[3*i2+a]-pos[3*i0+a]));}}
+  for(const [key,xs] of hits){xs.sort((p,q)=>p-q);c[u]=key%N[u];c[w]=(key-c[u])/N[u];let k=0;for(let i=0;i<N[a];i++){const X=min[a]+i*h;while(k<xs.length&&xs[k]<X)k++;if(k&1){c[a]=i;votes[at()]++;}}}}
+ const inside=votes.map(v=>v>=2?1:0),BIG=1e20,L=Math.max(...N),g=new Float64Array(L),d=new Float64Array(L),v=new Int32Array(L),z=new Float64Array(L+1);
+ // squared distances, in cells, to the nearest cell whose side is side
+ const edt=side=>{const f=new Float64Array(cells);for(let i=0;i<cells;i++)f[i]=inside[i]===side?0:BIG;
+  for(let a=0;a<3;a++){const u=(a+1)%3,w=(a+2)%3,step=a===0?1:a===1?N[0]:N[0]*N[1],n1=N[a];
+   for(let iu=0;iu<N[u];iu++)for(let iw=0;iw<N[w];iw++){c[a]=0;c[u]=iu;c[w]=iw;const o=at();for(let q=0;q<n1;q++)g[q]=f[o+q*step];
+    let k=-1;for(let q=0;q<n1;q++){if(g[q]>=BIG)continue;if(k<0){k=0;v[0]=q;z[0]=-Infinity;z[1]=Infinity;continue;}
+     let s=((g[q]+q*q)-(g[v[k]]+v[k]*v[k]))/(2*q-2*v[k]);while(s<=z[k]){k--;s=((g[q]+q*q)-(g[v[k]]+v[k]*v[k]))/(2*q-2*v[k]);}k++;v[k]=q;z[k]=s;z[k+1]=Infinity;}
+    if(k<0)continue;let j=0;for(let q=0;q<n1;q++){while(z[j+1]<q)j++;d[q]=(q-v[j])*(q-v[j])+g[v[j]];}for(let q=0;q<n1;q++)f[o+q*step]=d[q];}}
+  return f;};
+ const toIn=edt(1),toOut=edt(0),sd=new Float32Array(cells);for(let i=0;i<cells;i++)sd[i]=inside[i]?-(Math.sqrt(toOut[i])-.5)*h:(Math.sqrt(toIn[i])-.5)*h;
+ return {min,h,N,sd};}
+// The signed distance at a point of the tail's space: trilinear between cell centres; off the grid, the grid's edge plus
+// the way to it.
+function volumeAt(V,x,y,z){const h=V.h,N=V.N,sd=V.sd,nx=N[0],ny=N[1],nz=N[2];
+ let fx=(x-V.min[0])/h,fy=(y-V.min[1])/h,fz=(z-V.min[2])/h;const qx=fx<0?0:fx>nx-1?nx-1:fx,qy=fy<0?0:fy>ny-1?ny-1:fy,qz=fz<0?0:fz>nz-1?nz-1:fz,out=(fx-qx)*(fx-qx)+(fy-qy)*(fy-qy)+(fz-qz)*(fz-qz);
+ const ix=Math.min(qx|0,nx-2),iy=Math.min(qy|0,ny-2),iz=Math.min(qz|0,nz-2),tx=qx-ix,ty=qy-iy,tz=qz-iz,o=(iz*ny+iy)*nx+ix,Y=nx,Z=nx*ny,x0=1-tx;
+ const c00=sd[o]*x0+sd[o+1]*tx,c10=sd[o+Y]*x0+sd[o+Y+1]*tx,c01=sd[o+Z]*x0+sd[o+Z+1]*tx,c11=sd[o+Z+Y]*x0+sd[o+Z+Y+1]*tx;
+ return (c00*(1-ty)+c10*ty)*(1-tz)+(c01*(1-ty)+c11*ty)*tz+(out>0?Math.sqrt(out)*h:0);}
+// The body cast into columns along each of a tail's own axes, for telling a point of the tail inside it (fleshDepthAt,
+// restCore): in the tail's mesh space, so a point is read along the same axes at rest and as posed; for each axis a
+// grid over the other two, h apart, over [lo, hi], each column keeping where each part's surface crosses its centre
+// line, and whose. Every part is a closed mesh, and the clothes are layered (a shirt tucked into trousers).
+function bodyAxes(X,Y,Z,tris,tp,lo,hi,h){const P=[X,Y,Z],A=[0,1,2].map(a=>{const u=(a+1)%3,w=(a+2)%3,nu=Math.max(1,Math.ceil((hi[u]-lo[u])/h)),nw=Math.max(1,Math.ceil((hi[w]-lo[w])/h));return {a,u,w,nu,nw,cols:new Array(nu*nw),sorted:null};});
+ for(let f=0,t=0;f<tris.length;f+=3,t++){const i0=tris[f],i1=tris[f+1],i2=tris[f+2];
+  for(const G of A){const {u,w,nu,nw,cols}=G,U=P[u],W=P[w],C=P[G.a],u0=U[i0],u1=U[i1],u2=U[i2],w0=W[i0],w1=W[i1],w2=W[i2],lu=Math.min(u0,u1,u2),hu=Math.max(u0,u1,u2),lw=Math.min(w0,w1,w2),hw=Math.max(w0,w1,w2);
+   if(hu<lo[u]||lu>lo[u]+nu*h||hw<lo[w]||lw>lo[w]+nw*h)continue;const det=(u1-u0)*(w2-w0)-(u2-u0)*(w1-w0);if(Math.abs(det)<1e-14)continue;
+   for(let i=Math.max(0,Math.ceil((lu-lo[u])/h-.5));i<=Math.min(nu-1,Math.floor((hu-lo[u])/h-.5));i++){const uu=lo[u]+(i+.5)*h;
+    for(let k=Math.max(0,Math.ceil((lw-lo[w])/h-.5));k<=Math.min(nw-1,Math.floor((hw-lo[w])/h-.5));k++){const ww=lo[w]+(k+.5)*h,l1=((uu-u0)*(w2-w0)-(u2-u0)*(ww-w0))/det,l2=((u1-u0)*(ww-w0)-(uu-u0)*(w1-w0))/det;if(l1<0||l2<0||l1+l2>1)continue;
+     (cols[k*nu+i]??=[]).push(C[i0]+l1*(C[i1]-C[i0])+l2*(C[i2]-C[i0]),tp[t]);}}}}
+ return {lo,h,A};}
+// How deep a point lies inside the body (bodyAxes): a part holds it where two of its three lines through the point
+// (its column on each axis) say so, by an odd number of the part's crossings past it on that line (a column's centre
+// stands in for the point across its width); how deep, by the nearest crossing of that part on any of the three, as
+// the distance from the point to it (each a point of the part's surface: the depth is no more); the deepest part held
+// in. -1 where none holds it. A column's crossings are sorted, part by part, on its first question.
+const AX_V=new Uint8Array(256),AX_D=new Float64Array(256).fill(NaN),AX_T=[];
+function axesDepth(B,x,y,z){const q=[x,y,z],h=B.h,lo=B.lo;AX_T.length=0;
+ for(const G of B.A){const {u,w,nu,nw,cols}=G,i=Math.floor((q[u]-lo[u])/h),k=Math.floor((q[w]-lo[w])/h);if(i<0||k<0||i>=nu||k>=nw)continue;const o=k*nu+i,L=cols[o];if(!L)continue;
+  const S=(G.sorted??=new Array(nu*nw))[o]??=byPart(L),du=q[u]-(lo[u]+(i+.5)*h),dw=q[w]-(lo[w]+(k+.5)*h),off=du*du+dw*dw,c=q[G.a];
+  for(let e=0;e<S.length;e+=2){const p=S[e],Ys=S[e+1];let a=0,b=Ys.length;while(a<b){const mid=(a+b)>>1;if(Ys[mid]>c)b=mid;else a=mid+1;}
+   const nd=Math.min(a<Ys.length?Ys[a]-c:Infinity,a>0?c-Ys[a-1]:Infinity),dd=Math.sqrt(off+nd*nd);if(!AX_V[p]&&!(AX_D[p]<Infinity)){AX_T.push(p);AX_D[p]=Infinity;}
+   if((Ys.length-a)&1)AX_V[p]++;if(dd<AX_D[p])AX_D[p]=dd;}}
+ let best=-1;for(const p of AX_T){if(AX_V[p]>=2&&AX_D[p]>best)best=AX_D[p];AX_V[p]=0;AX_D[p]=NaN;}return best;}
+function byPart(L){const by=new Map();for(let a=0;a<L.length;a+=2){let Y=by.get(L[a+1]);if(!Y)by.set(L[a+1],Y=[]);Y.push(L[a]);}const out=[];for(const [p,Y] of by){Y.sort((m,n)=>m-n);out.push(p,Float64Array.from(Y));}return out;}
+// The planner's bends (pitch -150 to 150, yaw -120 to 120 degrees, every 10), and a bend's place on it (-1 off it).
+const TAIL_GRID=[];for(let a=-150;a<=150;a+=10)for(let b=-120;b<=120;b+=10)TAIL_GRID.push([a,b]);
+const gridAt=(a,b)=>a%10||b%10||Math.abs(a)>150||Math.abs(b)>120?-1:(a+150)/10*25+(b+120)/10,REST=gridAt(0,0);
+// The grid's turns at 256 levels of a point's blend: for each level the cosine and sine of each pitch (31) and yaw (25).
+let TURNS=null;const turnTables=()=>{const out=new Float32Array(256*112);for(let l=0;l<256;l++){const b=l/255,o=l*112;for(let i=0;i<31;i++){const a=(i*10-150)*DEG*b;out[o+2*i]=Math.cos(a);out[o+2*i+1]=Math.sin(a);}for(let i=0;i<25;i++){const a=(i*10-120)*DEG*b;out[o+62+2*i]=Math.cos(a);out[o+63+2*i]=Math.sin(a);}}return out;};
 export function createTailBend(worker){
  const hips=worker.bones.find(b=>b.name==='hips');
  const tails=worker.parts.filter(p=>/tail/.test(p.name)).map(part=>{
@@ -46,15 +206,37 @@ export function createTailBend(worker){
   for(let i=0;i<n;i++)if(dist[i]<near+.025){pivot.add(P(i));m++;}pivot.divideScalar(m);
   const len=Math.max(...Array.from({length:n},(_,i)=>P(i).distanceTo(pivot))),r1=Math.max(.05,.45*len);
   const reach=Float32Array.from({length:n},(_,i)=>T.MathUtils.smoothstep(P(i).distanceTo(pivot),.015,r1)),blend=reach.map(r=>T.MathUtils.smoothstep(r,ROOT,1));
-  // soft: which fitted points are the base's; flat: the root's and the base's points, for squash
-  const sample=Array.from({length:n},(_,i)=>i).filter(i=>reach[i]>=ROOT),flat=Uint32Array.from({length:n},(_,i)=>i).filter(i=>blend[i]<.5);
-  return {part,pos,nrm,base,baseN,pivot,blend,reach,hi,n,len,sample,flat,soft:Uint8Array.from(sample,i=>blend[i]<.5?1:0)};});
- const byName=new Map(tails.map(t=>[t.part.name,t]));
- const q=Q(),qz=Q(),Y=V(0,1,0),Z=V(0,0,1),M=new T.Matrix4(),B=new T.Matrix4(),Ri=new T.Matrix4(),Mi=new T.Matrix4(),v=V(),w=V();
+  // sample: the fitted points (all but the root's); soft: which of them are the base's
+  const sample=Array.from({length:n},(_,i)=>i).filter(i=>reach[i]>=ROOT);
+  // core: 48 of the fitted points spread over the tail (each the farthest from those before, from the farthest from the
+  // pivot), whose depth in the body fleshDepthAt reads at each bend (places in sample): the eighths' centres by reach
+  // mixed a long tail's rope and tuft (the donkey's, radii to 35 cm, every centre about the middle: 9 cm in its trousers
+  // unread)
+  const core=(()=>{const N=sample.length,K=Math.min(48,N),out=new Uint32Array(K),dmin=new Float64Array(N).fill(Infinity),at=(k,a)=>base[3*sample[k]+a];let cur=0,far=-1;
+   for(let k=0;k<N;k++){const d=Math.hypot(at(k,0)-pivot.x,at(k,1)-pivot.y,at(k,2)-pivot.z);if(d>far){far=d;cur=k;}}
+   for(let q=0;q<K;q++){out[q]=cur;const cx=at(cur,0),cy=at(cur,1),cz=at(cur,2);let best=-1,arg=0;for(let k=0;k<N;k++){const d=Math.hypot(at(k,0)-cx,at(k,1)-cy,at(k,2)-cz);if(d<dmin[k])dmin[k]=d;if(dmin[k]>best){best=dmin[k];arg=k;}}cur=arg;}
+   return out;})();
+  return {part,pos,nrm,base,baseN,pivot,blend,reach,hi,n,len,r1,vol:tailVolume(base,part.geometry.index?.array),box:(()=>{const b=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];for(let i=0;i<n;i++)for(let a=0;a<3;a++){b[a]=Math.min(b[a],base[3*i+a]);b[3+a]=Math.max(b[3+a],base[3*i+a]);}return b;})(),sample,core,soft:Uint8Array.from(sample,i=>blend[i]<.5?1:0),...bandsOf(base,pivot,sample,n,len)};});
+ const byName=new Map(tails.map(t=>[t.part.name,t])),attached=new WeakMap();
+ const q=Q(),qz=Q(),Y=V(0,1,0),Z=V(0,0,1),M=new T.Matrix4(),B=new T.Matrix4(),Ri=new T.Matrix4(),Mi=new T.Matrix4(),v=V(),w=V(),nf=V();
  const turn=(pitch,yaw,b)=>q.setFromAxisAngle(Y,yaw*b).multiply(qz.setFromAxisAngle(Z,pitch*b));
  const bent=(t,i,pitch,yaw,out)=>out.set(t.base[3*i]-t.pivot.x,t.base[3*i+1]-t.pivot.y,t.base[3*i+2]-t.pivot.z).applyQuaternion(turn(pitch,yaw,t.blend[i])).add(t.pivot);
+ const bendAll=cands=>tails.map(t=>cands.map(([a,b])=>{const out=new Float32Array(3*t.sample.length+4);let cx=0,cy=0,cz=0;const N=t.sample.length;t.sample.forEach((i,k)=>{bent(t,i,a*DEG,b*DEG,v);out[3*k]=v.x;out[3*k+1]=v.y;out[3*k+2]=v.z;cx+=v.x/N;cy+=v.y/N;cz+=v.z/N;});
+  let r=0;for(let k=0;k<N;k++)r=Math.max(r,Math.hypot(out[3*k]-cx,out[3*k+1]-cy,out[3*k+2]-cz));out.set([cx,cy,cz,r],3*N);return out;}));
+ let gridBends=null,gridSlices=null,restIn=null,gridCentres=null;
  return {count:tails.length,
   isRoot:(name,i)=>{const t=byName.get(name);return !!t&&t.reach[i]<ROOT;},
+  // Where each of a probe's points lies against each tail at rest (its signed distance in the tail's volume, the body
+  // in its bind pose, both in their bind space, the skeleton's), for a point of a part not a tail's that lies within
+  // ATTACH of the tail or inside it there, NaN for the rest: the clothes the tail comes out through, which no bend takes
+  // it off. fleshPrep counts such a point only once it lies more than ATTACH deeper in the tail than at rest. Counted
+  // as any other, the trousers by a small tail at rest kept the plan off the rest bend, and it bent the rabbit's,
+  // sheep's and pigs' tails into them; left out, the sheep's trousers pressed 2.1 cm past rest into its tail, unread.
+  // The distance is the tail's own (its bind space): ATTACH over the scale its bind matrix carries.
+  attachedOf(probe){let a=attached.get(probe);if(a)return a;a=tails.map(()=>new Float32Array(probe.count).fill(NaN));const parts=new Map(worker.parts.map(q=>[q.name,q])),R=new T.Matrix4();
+   tails.forEach((t,j)=>{let last=null;const S=Math.cbrt(Math.abs(t.part.bindMatrix.determinant()))||1;for(let i=0;i<probe.count;i++){const q=parts.get(probe.names[probe.part[i]]);if(!q||/tail/.test(q.name))continue;if(q!==last){R.copy(t.part.bindMatrix).invert().multiply(q.bindMatrix);last=q;}
+    v.fromBufferAttribute(q.geometry.attributes.position,probe.vertex[i]).applyMatrix4(R);const sd=volumeAt(t.vol,v.x,v.y,v.z);if(sd<ATTACH/S)a[j][i]=sd;}});
+   attached.set(probe,a);return a;},
   set(pitch,yaw){for(const t of tails){for(let i=0;i<t.n;i++){bent(t,i,pitch,yaw,v);t.pos.setXYZ(i,v.x,v.y,v.z);if(t.nrm){w.set(t.baseN[3*i],t.baseN[3*i+1],t.baseN[3*i+2]).applyQuaternion(turn(pitch,yaw,t.blend[i]));t.nrm.setXYZ(i,w.x,w.y,w.z);}}
    t.pos.needsUpdate=true;if(t.nrm)t.nrm.needsUpdate=true;}},
   // Where each tail is carried under the current bones (to keep for later), and the world points of the tail bent by
@@ -65,14 +247,108 @@ export function createTailBend(worker){
   // Each candidate bend's points (pitch, yaw in degrees), bent once in the space a kept frame carries, then their centre
   // and radius; and each tail's root and reach there, and which of its fitted points are the base's, for the planned
   // follow.
-  bends:cands=>tails.map(t=>cands.map(([a,b])=>{const out=new Float32Array(3*t.sample.length+4);let cx=0,cy=0,cz=0;const N=t.sample.length;t.sample.forEach((i,k)=>{bent(t,i,a*DEG,b*DEG,v);out[3*k]=v.x;out[3*k+1]=v.y;out[3*k+2]=v.z;cx+=v.x/N;cy+=v.y/N;cz+=v.z/N;});
-   let r=0;for(let k=0;k<N;k++)r=Math.max(r,Math.hypot(out[3*k]-cx,out[3*k+1]-cy,out[3*k+2]-cz));out.set([cx,cy,cz,r],3*N);return out;})),
+  bends:cands=>cands===TAIL_GRID?(gridBends??=bendAll(cands)):bendAll(cands),
+  // Each grid bend's eight slices (its fitted points in eighths by reach), each a sphere about the tail's pivot (x, y,
+  // z, radius; -1 for an empty slice), for fleshDepth: tighter about a plume than one sphere about it all.
+  slices:()=>gridSlices??=tails.map((t,j)=>{const B=(gridBends??=bendAll(TAIL_GRID))[j],N=t.sample.length,q=new Uint8Array(N);Array.from({length:N},(_,k)=>k).sort((x,y)=>t.reach[t.sample[x]]-t.reach[t.sample[y]]).forEach((k,r)=>{q[k]=Math.min(7,Math.floor(8*r/N));});
+   const out=new Float32Array(32*B.length),c3=new Float64Array(32),cnt=new Uint16Array(8);B.forEach((pts,c)=>{c3.fill(0);cnt.fill(0);for(let k=0;k<N;k++){const s=q[k];c3[4*s]+=pts[3*k];c3[4*s+1]+=pts[3*k+1];c3[4*s+2]+=pts[3*k+2];cnt[s]++;}
+    for(let s=0;s<8;s++)if(cnt[s]){c3[4*s]/=cnt[s];c3[4*s+1]/=cnt[s];c3[4*s+2]/=cnt[s];}for(let k=0;k<N;k++){const s=q[k],d=Math.hypot(pts[3*k]-c3[4*s],pts[3*k+1]-c3[4*s+1],pts[3*k+2]-c3[4*s+2]);if(d>c3[4*s+3])c3[4*s+3]=d;}
+    for(let s=0;s<8;s++)out.set(cnt[s]?[c3[4*s]-t.pivot.x,c3[4*s+1]-t.pivot.y,c3[4*s+2]-t.pivot.z,c3[4*s+3]]:[0,0,0,-1],32*c+4*s);});return out;}),
   reach:()=>tails.map(t=>({pivot:t.pivot.clone(),len:t.len,soft:t.soft})),
-  // The root and the base where they are in the floor, squashed onto it: in the motion's own frame (root, its object),
-  // under the current bones, after set().
-  squash(root){Ri.copy(root.matrixWorld).invert();for(const t of tails){const s=t.part.skeleton;let moved=false;
-   M.multiplyMatrices(Ri,t.part.matrixWorld).multiply(t.part.bindMatrixInverse).multiply(B.multiplyMatrices(s.bones[t.hi].matrixWorld,s.boneInverses[t.hi])).multiply(t.part.bindMatrix);Mi.copy(M).invert();
-   for(const i of t.flat){v.fromBufferAttribute(t.pos,i).applyMatrix4(M);if(v.y<0){v.y=0;v.applyMatrix4(Mi);t.pos.setXYZ(i,v.x,v.y,v.z);moved=true;}}if(moved)t.pos.needsUpdate=true;}},
+  // How deep each of each tail's core points, unbent, lies inside the body at rest, its bind pose (0 outside), read as
+  // fleshDepthAt reads it as posed (bodyAxes in the tail's mesh space): what the tail grows out of (the rabbit's and the
+  // sheep's tails sit in their trousers), which fleshDepthAt counts only past that.
+  restCore(){return restIn??=tails.map((t,j)=>{const parts=worker.parts.filter(q=>!/tail/.test(q.name));let n=0;for(const q of parts)n+=q.geometry.attributes.position.count;
+   const X=new Float32Array(n),Y=new Float32Array(n),Z=new Float32Array(n),tris=[],tp=[];let k=0;
+   parts.forEach((q,pi)=>{const pos=q.geometry.attributes.position,e=q.bindMatrix.elements,k0=k,ix=q.geometry.index;for(let i=0;i<pos.count;i++,k++){const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i);X[k]=e[0]*x+e[4]*y+e[8]*z+e[12];Y[k]=e[1]*x+e[5]*y+e[9]*z+e[13];Z[k]=e[2]*x+e[6]*y+e[10]*z+e[14];}
+    const nn=ix?ix.count:pos.count;for(let f=0;f<nn;f+=3){tris.push(k0+(ix?ix.getX(f):f),k0+(ix?ix.getX(f+1):f+1),k0+(ix?ix.getX(f+2):f+2));tp.push(pi);}});
+   const e=new T.Matrix4().copy(t.part.bindMatrix).invert().elements;for(let i=0;i<n;i++){const x=X[i],y=Y[i],z=Z[i];X[i]=e[0]*x+e[4]*y+e[8]*z+e[12];Y[i]=e[1]*x+e[5]*y+e[9]*z+e[13];Z[i]=e[2]*x+e[6]*y+e[10]*z+e[14];}
+   const R=t.len+.05,p=t.pivot,occ=bodyAxes(X,Y,Z,tris,tp,[p.x-R,p.y-R,p.z-R],[p.x+R,p.y+R,p.z+R],Math.max(.01,R/32)),out=new Float32Array(t.core.length);
+   t.core.forEach((k,q)=>{const i=t.sample[k];out[q]=Math.max(0,axesDepth(occ,t.base[3*i],t.base[3*i+1],t.base[3*i+2]));});
+   return out;});},
+  // The body against the tails (the solver's fleshPts: every other surface point of the body, not a tail's, in groups
+  // by the bone that carries it, each group with a sphere about its points, all in the world; and the whole surface,
+  // for the columns). Each point is taken into each tail's space under a kept frame, once; a point farther from the
+  // pivot than the tail's length cannot reach into the tail at any bend, which turns each point about the pivot, nor
+  // can one the bend does not turn, by the root, which is the trunk's; one the tail grows out of (attachedOf) counts
+  // only past where it lies at rest. The deepest any point goes into a tail at a bend is FLESH_GAP less the tail's
+  // signed distance where the point lies at rest: turned back about the pivot by the bend at its own distance (about Y
+  // by -yaw, then about Z by -pitch, each times its blend). A group is read only where its sphere comes within 7 cm of
+  // a slice of the bend, and then every point of it, its fourth points (coarse) and the rest (pts) alike (read at the
+  // fourth points first and the rest only where those came within FAR of the tail, a group whose fourth points all lay
+  // farther hid the rest: on the bull's window a point 1.17 cm in read 1.60 cm clear). The tail inside the body is read
+  // by the body cast into the tail's own space each sample (bodyAxes, about its pivot out to its length and 5 cm, made
+  // here). fleshDepth keeps each sample's answer for a grid bend (c, its place on TAIL_GRID): the follower, the
+  // post-join check, whether to plan and the planner ask the same bends again and again; it answers in metres of the
+  // world, -Infinity where nothing of the body is near.
+  fleshPrep(G,frame){if(!G)return null;return tails.map((t,j)=>{Mi.copy(frame[j]).invert();const sc=Math.cbrt(Math.abs(Mi.determinant()))||1,cen=new Float32Array(4*G.length),pts=[],coarse=[];
+   G.forEach((g,q)=>{v.fromArray(g.c).applyMatrix4(Mi).sub(t.pivot);cen.set([v.x,v.y,v.z,g.r*sc],4*q);let n=0;
+    for(let k=0;k<g.p.length;k+=3){const ra=g.m?g.m[k/3*tails.length+j]:NaN;v.fromArray(g.p,k).applyMatrix4(Mi).sub(t.pivot);const d=v.length();if(d-g.gap*sc>t.len)continue;const b=T.MathUtils.smoothstep(T.MathUtils.smoothstep(d,.015,t.r1),ROOT,1);if(!(b>0))continue;
+     (n++%4===0?coarse:pts).push(v.x,v.y,v.z,ra===ra?ra-ATTACH*sc:g.gap*sc,b,q);}});
+   let occ=null;if(G.body){const {X,Y,Z}=G.body,n=X.length,TX=new Float32Array(n),TY=new Float32Array(n),TZ=new Float32Array(n),e=Mi.elements;
+    for(let i=0;i<n;i++){const x=X[i],y=Y[i],z=Z[i];TX[i]=e[0]*x+e[4]*y+e[8]*z+e[12];TY[i]=e[1]*x+e[5]*y+e[9]*z+e[13];TZ[i]=e[2]*x+e[6]*y+e[10]*z+e[14];}
+    const R=t.len+.05,p=t.pivot;occ=bodyAxes(TX,TY,TZ,G.body.tris,G.body.part,[p.x-R,p.y-R,p.z-R],[p.x+R,p.y+R,p.z+R],Math.max(.01,R/32));}
+   return {cen,groups:G.length,coarse:Float32Array.from(coarse),pts:Float32Array.from(pts),occ,sc,gap:(G[0]?.gap??0)*sc};});},
+  fleshDepth(prep,pitch,yaw,c=-1){if(!prep)return -Infinity;if(c>=0){const memo=prep.memo??=new Float32Array(TAIL_GRID.length).fill(NaN);if(memo[c]===memo[c])return memo[c];return memo[c]=this.fleshDepthAt(prep,pitch,yaw,c);}return this.fleshDepthAt(prep,pitch,yaw,-1);},
+  // The same, unkept: a grid bend's turns read from the tables at the point's blend (0.3 degrees off at the most); off
+  // the grid, the nearest grid bend's slices bound it, each wider by the swing between the two at the tail's length.
+  fleshDepthAt(prep,pitch,yaw,c){let M=-Infinity;const SL=this.slices(),TB=TURNS??=turnTables(),grid=c>=0,a0=grid?c:gridAt(10*Math.round(clamp(pitch/DEG,-150,150)/10),10*Math.round(clamp(yaw/DEG,-120,120)/10));
+   const ia=Math.floor(a0/25),ib=a0%25,da=Math.abs(pitch/DEG-(ia*10-150)),db=Math.abs(yaw/DEG-(ib*10-120));
+   tails.forEach((t,j)=>{let m=-Infinity;const p=t.pivot,bx=t.box,{cen,groups,coarse,pts,sc}=prep[j],sl=SL[j],wide=.07*sc+(grid?0:t.len*(da+db)*DEG),near=new Uint8Array(groups);
+    for(let q=0;q<groups;q++){const gx=cen[4*q],gy=cen[4*q+1],gz=cen[4*q+2],gr=cen[4*q+3];for(let s=0;s<8;s++){const o=32*a0+4*s,R=sl[o+3];if(R<0)continue;const ex=sl[o]-gx,ey=sl[o+1]-gy,ez=sl[o+2]-gz,rr=R+gr+wide;if(ex*ex+ey*ey+ez*ez<rr*rr){near[q]=1;break;}}}
+    // a point farther than FAR outside the tail's box at rest is past telling: not looked up
+    const back=(A,k)=>{const b=A[k+4];let cy,sy,cz,sz;if(grid){const o=Math.round(b*255)*112;cz=TB[o+2*ia];sz=TB[o+2*ia+1];cy=TB[o+62+2*ib];sy=TB[o+63+2*ib];}else{cy=Math.cos(yaw*b);sy=Math.sin(yaw*b);cz=Math.cos(pitch*b);sz=Math.sin(pitch*b);}
+     const x1=cy*A[k]-sy*A[k+2],z1=sy*A[k]+cy*A[k+2],y1=A[k+1],X=p.x+cz*x1+sz*y1,Y=p.y-sz*x1+cz*y1,Z=p.z+z1;
+     if(X<bx[0]-FAR||X>bx[3]+FAR||Y<bx[1]-FAR||Y>bx[4]+FAR||Z<bx[2]-FAR||Z>bx[5]+FAR)return -Infinity;return A[k+3]-volumeAt(t.vol,X,Y,Z);};
+    for(let k=0;k<coarse.length;k+=6){const q=coarse[k+5];if(!near[q])continue;const e=back(coarse,k);if(e>m)m=e;}
+    for(let k=0;k<pts.length;k+=6){const q=pts[k+5];if(!near[q])continue;const e=back(pts,k);if(e>m)m=e;}
+    // The tail inside the body though no point of the body is inside it (a small tail slips between them into the
+    // clothes): each of the tail's core points as the bend has it (the grid's bent points; bent anew off the grid) inside
+    // the body as bodyAxes reads it, in by its depth past its depth at rest (restCore, read the same way) less a
+    // column's width, which the reading is good to (at the battle stance the sheep's rest bend read 1.0 cm past rest,
+    // the truth 0, and its plan held the tail 3.16 cm off rest at both ends of every crossing).
+    const {occ,gap}=prep[j];if(occ){const RC=this.restCore()[j],G0=grid?(gridBends??=bendAll(TAIL_GRID))[j][c]:null;
+     for(let q=0;q<t.core.length;q++){const k=t.core[q];let x,y,z;if(G0){x=G0[3*k];y=G0[3*k+1];z=G0[3*k+2];}else{bent(t,t.sample[k],pitch,yaw,v);x=v.x;y=v.y;z=v.z;}
+      const d=axesDepth(occ,x,y,z)-RC[q]-occ.h;if(d>0&&d>m)m=d;}}
+    if(m/sc>M)M=m/sc;});return M;},
+  // The farthest squash would press any fitted point of a tail out of a box (spineWalk, pressDepth; a point under the
+  // floor lifted onto it first, as squash lifts it), as the bend (pitch, yaw in degrees; c its place on TAIL_GRID, or
+  // -1) puts it under kept frames: a wall's thickness and more for a point through it; negative, how far before a face
+  // the nearest point lies; -Infinity where no point lies within any box's other extents. Tail `only` alone if given.
+  // For the planner and the report, with depthAt and into, which read a point only inside a box: the skunk's plume
+  // through the window's sill wall read clear past it.
+  through(boxes,frame,pitch,yaw,c=-1,only=-1){let m=-Infinity;if(!boxes.length)return m;
+   for(let j=0;j<tails.length;j++){if(only>=0&&j!==only)continue;const t=tails[j],N=t.sample.length,E=frame[j].elements;let pts=c>=0?(gridBends??=bendAll(TAIL_GRID))[j][c]:null,C0;
+    if(pts)C0=((gridCentres??=tails.map(()=>[]))[j][c]??=centresOf(t.sband,t.nb,pts,N));
+    else{pts=t.thP??=new Float32Array(3*N);for(let k=0;k<N;k++){bent(t,t.sample[k],pitch*DEG,yaw*DEG,v);pts[3*k]=v.x;pts[3*k+1]=v.y;pts[3*k+2]=v.z;}C0=centresOf(t.sband,t.nb,pts,N,t.thC0??=new Float32Array(3*t.nb));}
+    const C=t.thC??=new Float32Array(3*t.nb),st=t.thS??=new Int8Array(t.nb),p=t.pivot;
+    for(let s=0;s<t.nb;s++){const x=C0[3*s],y=C0[3*s+1],z=C0[3*s+2];if(x!==x){C[3*s]=NaN;continue;}C[3*s]=E[0]*x+E[4]*y+E[8]*z+E[12];C[3*s+1]=E[1]*x+E[5]*y+E[9]*z+E[13];C[3*s+2]=E[2]*x+E[6]*y+E[10]*z+E[14];}
+    const px=E[0]*p.x+E[4]*p.y+E[8]*p.z+E[12],py=E[1]*p.x+E[5]*p.y+E[9]*p.z+E[13],pz=E[2]*p.x+E[6]*p.y+E[10]*p.z+E[14];
+    for(const b of boxes){spineWalk(b,px,py,pz,C,t.nb,st);
+     for(let k=0;k<N;k++){const x=pts[3*k],y=pts[3*k+1],z=pts[3*k+2],d=pressDepth(b,st,C,t.sband[k],px,py,E[0]*x+E[4]*y+E[8]*z+E[12],Math.max(0,E[1]*x+E[5]*y+E[9]*z+E[13]),E[2]*x+E[6]*y+E[10]*z+E[14]);if(d>m)m=d;}}}
+   return m;},
+  // The tail is flexible: every point of it in the floor is pressed onto it, and every point an obstacle's box holds
+  // out of it (pressDepth: a point inside the box along the line from R to its top, its bottom or its near side, one
+  // deeper than R straight out to the near side; behind the box, past where the tail's way went into or through it,
+  // back onto the face it went in by; behind the wall from a band's centre beside it, onto the centre's side); a box on
+  // the floor goes down into it (a tail pressed onto the floor slid under the window's wall). In the motion's own frame
+  // (root, its object), under the current bones, after set(). A pressed point's normal turns to the face it is pressed
+  // onto, so a flattened tail is shaded flat. Before, only the root's and the base's points were pressed onto the
+  // floor. The plan keeps a tail out of the body before the floor and the obstacle, and may leave it deep in the floor,
+  // where it lies flattened (the skunk's plume under it after the window's roll, its bend 44.4 cm below the floor), or
+  // in a wall its rest lies in, where it lies flat against the wall.
+  squash(root,boxes=[]){if(!TAIL_PRESS.on)return;Ri.copy(root.matrixWorld).invert();for(const t of tails){const sk=t.part.skeleton;let moved=false;
+   M.multiplyMatrices(Ri,t.part.matrixWorld).multiply(t.part.bindMatrixInverse).multiply(B.multiplyMatrices(sk.bones[t.hi].matrixWorld,sk.boneInverses[t.hi])).multiply(t.part.bindMatrix);Mi.copy(M).invert();w.copy(t.pivot).applyMatrix4(M);
+   const n=t.n,N=t.sample.length,P=t.sqP??=new Float32Array(3*n),S=t.sqS??=new Float32Array(3*N),C=t.sqC??=new Float32Array(3*t.nb);
+   if(!t.sqE||t.sqE.length!==boxes.length)t.sqE=boxes.map(()=>new Int8Array(t.nb));const E=t.sqE;
+   for(let i=0;i<n;i++){v.fromBufferAttribute(t.pos,i).applyMatrix4(M);P[3*i]=v.x;P[3*i+1]=v.y;P[3*i+2]=v.z;}
+   for(let k=0;k<N;k++){const i=t.sample[k];S[3*k]=P[3*i];S[3*k+1]=P[3*i+1];S[3*k+2]=P[3*i+2];}centresOf(t.sband,t.nb,S,N,C);
+   for(let j=0;j<boxes.length;j++)spineWalk(boxes[j],w.x,w.y,w.z,C,t.nb,E[j]);
+   for(let i=0;i<n;i++){let x=P[3*i],y=P[3*i+1],z=P[3*i+2],hit=-1;if(y<0){y=0;hit=3;}const s0=t.vband[i];
+    for(let j=0;j<boxes.length;j++){const b=boxes[j];if(!(pressDepth(b,E[j],C,s0,w.x,w.y,x,y,z)>0))continue;x=pointFace.x;y=pointFace.y;hit=pointFace.f;}
+    if(hit<0)continue;v.set(x,y,z).applyMatrix4(Mi);t.pos.setXYZ(i,v.x,v.y,v.z);moved=true;
+    if(t.nrm){nf.fromArray(FACE_N[hit]).transformDirection(Mi);t.nrm.setXYZ(i,nf.x,nf.y,nf.z);}}
+   if(moved){t.pos.needsUpdate=true;if(t.nrm)t.nrm.needsUpdate=true;}}},
   restore(){for(const t of tails){t.pos.array.set(t.base);t.pos.needsUpdate=true;if(t.nrm){t.nrm.array.set(t.baseN);t.nrm.needsUpdate=true;}}}};
 }
 // Clearance. Where the trunk, head or tail would go into the floor or the obstacle, the least correction takes it out.
@@ -137,6 +413,19 @@ export function createClearanceFit(duration,{step=.02}={}){
    for(const b of obstacles){const f=[p.x-b.min[0],b.max[0]-p.x,p.y-b.min[1],b.max[1]-p.y,p.z-b.min[2],b.max[2]-p.z],m=Math.min(...f);if(m<=d)continue;
     const k=b.min[1]>.5?2:st==='near'?0:st==='far'?(f[1]<=f[3]?1:3):[0,1,3].reduce((x,y)=>f[y]<f[x]?y:x),depth=m>0?f[k]:m;if(depth>d){d=depth;out.set(0,0,0).setComponent(k>>1,k&1?1:-1);}}return d;};
   const p=V(),way=V();
+  // The body a tail keeps out of (createTailBend, fleshDepth), by its own probe: every point of every part not a tail's
+  // (the fit's probe reads every other point, the tails' roots among them), every other one FLESH_GAP thick in groups by
+  // the bone that carries it, each with a sphere about its points, made each sample, and every one for the columns.
+  const FLESH_GAP=.005;
+  const all=tails?.count?createSurfaceProbe(body.worker,{stride:1,include:q=>!/tail/.test(q.name)}):null;let allTris=null;
+  const fleshPts=()=>{if(!all)return null;all.update();const att=tails.attachedOf(all),by=new Map();
+   if(!allTris){const first=new Map(),tris=[],tp=[];for(let i=0;i<all.count;i++)if(!first.has(all.part[i]))first.set(all.part[i],i);
+    for(const [pi,k] of first){const q=body.worker.parts.find(x=>x.name===all.names[pi]),ix=q.geometry.index,nn=ix?ix.count:q.geometry.attributes.position.count;for(let f=0;f<nn;f+=3){tris.push(k+(ix?ix.getX(f):f),k+(ix?ix.getX(f+1):f+1),k+(ix?ix.getX(f+2):f+2));tp.push(pi);}}
+    allTris={tris:Uint32Array.from(tris),part:Uint16Array.from(tp)};}
+   for(let i=0;i<all.count;i++){if(all.vertex[i]&1)continue;const b=all.bone[i];let g=by.get(b);if(!g)by.set(b,g={p:[],m:[]});g.p.push(all.x[i],all.y[i],all.z[i]);for(const A of att)g.m.push(A[i]);}
+   const groups=[];for(const {p,m} of by.values()){const n=p.length/3;let cx=0,cy=0,cz=0;for(let k=0;k<p.length;k+=3){cx+=p[k]/n;cy+=p[k+1]/n;cz+=p[k+2]/n;}let r=0;for(let k=0;k<p.length;k+=3)r=Math.max(r,Math.hypot(p[k]-cx,p[k+1]-cy,p[k+2]-cz));
+    groups.push({c:[cx,cy,cz],r:r+FLESH_GAP,gap:FLESH_GAP,p:Float32Array.from(p),m:Float32Array.from(m)});}
+   groups.body={X:all.x,Y:all.y,Z:all.z,tris:allTris.tris,part:allTris.part};return groups;};
   const add=(name,need,free)=>{const sm=envelope(need);for(let k=0;k<n;k++){const f=(free?.(times[k])??1)*ends(times[k]);ch[name][k]=ch[name][k].map((v,j)=>v+sm[k][j]*f);}};
   // The trunk: the deepest torso point's way out at each sample.
   const torsoNeed=()=>times.map(t=>{st=stage(t);poseAt(t);probe.update();let deep=0,out=[0,0,0];
@@ -236,38 +525,74 @@ export function createClearanceFit(duration,{step=.02}={}){
   const depthAt=(x,y,z,floor=true)=>{let d=floor?-y:-Infinity;for(const b of obstacles)if(x>b.min[0]&&x<b.max[0]&&z>b.min[2]&&z<b.max[2]){d=-Infinity;break;}
    for(const b of obstacles){const f0=x-b.min[0],f1=b.max[0]-x,f2=y-b.min[1],f3=b.max[1]-y,m=Math.min(f0,f1,f2,f3,z-b.min[2],b.max[2]-z);if(m<=d)continue;
     if(m<=0){d=m;continue;}const k=b.min[1]>.5?2:st==='near'?0:st==='far'?(f1<=f3?1:3):(f0<=f1?(f0<=f3?0:3):(f1<=f3?1:3)),depth=k===0?f0:k===1?f1:k===2?f2:f3;if(depth>d)d=depth;}return d;};
-  const planTail=(S,H)=>{const GAP=.03,NEAR=.05,G=[];for(let a=-150;a<=150;a+=10)for(let b=-120;b<=120;b+=10)G.push([a,b]);const NB=25,NA=31,m=G.length,cache=tails.bends(G),reach=tails.reach();
-   const D=times.map((_,k)=>{st=S[k].st;const F=S[k].F,d=new Float32Array(m).fill(-Infinity);
+  // The planner weighs the body too (createTailBend, fleshDepth): a bend within GAP of it counts as in contact, as one
+  // within GAP of the floor or an obstacle does, and its depth there (DA) is weighed by that depth times (1 + depth /
+  // DSQ), so a plan takes a long brush of an arm before a short pass through it; the floor's and the obstacles' depth
+  // is weighed as before (weighing them so too moved the bull's tail 54 cm on the low wall, no arm near it; so past
+  // 2 cm alone, the plan ended the skunk's low wall and climb with its plume 19.6 and 92.3 cm off rest, clear of the
+  // wall its rest lies in). Weighed by its depth alone, the plan swung the skunk's plume through its right forearm as
+  // it squats after the window's roll (15.6 cm deep at 3.26 to 3.38 s), the near-contact step keeping it from the bends
+  // that clear. The body is weighed on top of the floor, and its depth past the margin W times over: the tail is
+  // flexible against the floor, the body is not (taken as the larger of the two, a bend in the body cost nothing more
+  // where it was deeper in the floor: the skunk's plume 1.4 to 5 cm in its overalls after the window's roll, with bends
+  // 9.5 to 11.2 cm clear of the body there, deeper in the floor, which squash presses flat). The plan starts and ends
+  // at rest unless the body holds it off: the swing left at either end costs END a degree, against one a degree to move
+  // there, and END is 2,000, as much as 10 cm of the floor or the obstacle for a sample, for the play presses the tail
+  // flat against them (at 2 a degree, charged once, a plan stayed 90 degrees off rest at the bull's low wall's end,
+  // rest clear for the last 0.2 s; charged at both ends, the skunk's plume ended its three crossings 34 to 154 cm off
+  // rest, swung clear of the wall its rest lies in, and the battle stance took it back in one frame), and as much as a
+  // sample of 0.2 to 0.7 cm in the body (as the body's margin runs from 3 cm to none), so it outweighs light contact
+  // there (no crossing ends in it). Where rest lies in a wall, the plan keeps the tail clear of it while it can and
+  // comes home at the near-contact step in the last samples (the skunk's plume at the window's and the low wall's ends
+  // in their last 45 and 60 ms, at the climb's in its last 0.22 s, up to 21 cm in a frame), the press taking its points
+  // onto the wall's faces as it goes. The GAP to the body is no more than the unbent tail's own clearance from it at
+  // that sample: the trousers 1 to 3.5 cm from a small tail at rest put the rest in contact, and the plan bent the
+  // rabbit's tail to (40, -120), 12 cm in its overalls.
+  const planTail=(S,H)=>{const GAP=.03,NEAR=.05,G=TAIL_GRID,DA=[],DM=times.map(()=>0);const NB=25,NA=31,m=G.length,cache=tails.bends(G),reach=tails.reach();
+   // the followed path's own clearance at each sample, from the floor and the obstacle and from the body: where that
+   // path is clear, the plan's margins are no more, so its bend is clear to the plan too (with the full GAP, the
+   // follower's bend 1 cm off the wall at the skunk's low wall's end, rest 10 cm in it, read as contact, and the plan
+   // swung the plume 160 degrees off rest there)
+   const FC=times.map((_,k)=>{st=S[k].st;const c0=ch.tail[k];let mo=-Infinity;tails.world(c0[0]*DEG,c0[1]*DEG,(v,soft)=>{const e=depthAt(v.x,v.y,v.z,!soft)+margin;if(e>mo)mo=e;},S[k].F);mo=Math.max(mo,tails.through(obstacles,S[k].F,c0[0],c0[1])+margin);
+    const mf=S[k].flesh?tails.fleshDepth(S[k].flesh,c0[0]*DEG,c0[1]*DEG,gridAt(c0[0],c0[1])):-Infinity;return [mo>0?GAP:Math.min(GAP,-mo),mf>0?GAP:Math.min(GAP,-mf)];});
+   // each bend's depth at each sample: the deepest of its points in the floor or the obstacle (depthAt, inside a
+   // box), or past where its way out went into or through a box (through: what squash presses back)
+   const D=times.map((_,k)=>{st=S[k].st;const F=S[k].F,d=new Float32Array(m).fill(-Infinity),GK=FC[k][0];
     const free=reach.every((r,j)=>{const E=F[j].elements,sc=Math.max(Math.hypot(E[0],E[1],E[2]),Math.hypot(E[4],E[5],E[6]),Math.hypot(E[8],E[9],E[10])),P=r.pivot.clone().applyMatrix4(F[j]),R=r.len*sc+margin+GAP+.01;if(P.y<R)return false;
      return obstacles.every(b=>Math.hypot(Math.max(b.min[0]-P.x,0,P.x-b.max[0]),Math.max(b.min[1]-P.y,0,P.y-b.max[1]),Math.max(b.min[2]-P.z,0,P.z-b.max[2]))>R);});
-    if(free)return d;
-    for(let j=0;j<reach.length;j++){const E=F[j].elements,soft=reach[j].soft,sc=Math.max(Math.hypot(E[0],E[1],E[2]),Math.hypot(E[4],E[5],E[6]),Math.hypot(E[8],E[9],E[10]));for(let c=0;c<m;c++){const pts=cache[j][c],N3=pts.length-4;let mx=d[c];
+    if(!free)for(let j=0;j<reach.length;j++){const E=F[j].elements,soft=reach[j].soft,sc=Math.max(Math.hypot(E[0],E[1],E[2]),Math.hypot(E[4],E[5],E[6]),Math.hypot(E[8],E[9],E[10]));for(let c=0;c<m;c++){const pts=cache[j][c],N3=pts.length-4;let mx=d[c];
      {const x=pts[N3],y=pts[N3+1],z=pts[N3+2],R=pts[N3+3]*sc+margin+GAP+NEAR,X=E[0]*x+E[4]*y+E[8]*z+E[12],Y=E[1]*x+E[5]*y+E[9]*z+E[13],Z=E[2]*x+E[6]*y+E[10]*z+E[14];
       if(Y>R&&obstacles.every(o=>Math.hypot(Math.max(o.min[0]-X,0,X-o.max[0]),Math.max(o.min[1]-Y,0,Y-o.max[1]),Math.max(o.min[2]-Z,0,Z-o.max[2]))>R))continue;}
-     for(let q=0;q<N3;q+=3){const x=pts[q],y=pts[q+1],z=pts[q+2];const dd=depthAt(E[0]*x+E[4]*y+E[8]*z+E[12],E[1]*x+E[5]*y+E[9]*z+E[13],E[2]*x+E[6]*y+E[10]*z+E[14],!soft[q/3])+margin+GAP;if(dd>mx)mx=dd;}d[c]=mx;}}
+     for(let q=0;q<N3;q+=3){const x=pts[q],y=pts[q+1],z=pts[q+2];const dd=depthAt(E[0]*x+E[4]*y+E[8]*z+E[12],E[1]*x+E[5]*y+E[9]*z+E[13],E[2]*x+E[6]*y+E[10]*z+E[14],!soft[q/3])+margin+GK;if(dd>mx)mx=dd;}{const th=tails.through(obstacles,F,G[c][0],G[c][1],c,j)+margin+GK;if(th>mx)mx=th;}d[c]=mx;}}
+    const da=DA[k]=new Float32Array(m).fill(-Infinity);if(S[k].flesh){const mg=Math.min(GAP,Math.max(0,-tails.fleshDepth(S[k].flesh,0,0,REST)),FC[k][1]);for(let c=0;c<m;c++)da[c]=tails.fleshDepth(S[k].flesh,G[c][0]*DEG,G[c][1]*DEG,c)+mg;DM[k]=mg;}
     return d;});
-   const DEPTH=2e4,DRIFT=.05,reachStep=TAIL_STEP/10,cost=new Float64Array(m),prev=new Float64Array(m),from=times.map(()=>new Int16Array(m));
-   const swing=c=>Math.abs(G[c][0])+Math.abs(G[c][1]),node=(k,c)=>(D[k][c]>0?DEPTH*D[k][c]:0)+DRIFT*swing(c);
-   const pen=times.map(()=>null),path=new Int16Array(n),viterbi=()=>{for(let c=0;c<m;c++)cost[c]=node(0,c)+swing(c);
-    for(let k=1;k<n;k++){prev.set(cost);const pk=pen[k],Dk=D[k],Dp=D[k-1];for(let c=0;c<m;c++){const ia=Math.floor(c/NB),ib=c%NB,nearC=Dk[c]>-NEAR;let best=Infinity,arg=-1;
-      for(let da=-reachStep;da<=reachStep;da++){const ja=ia+da;if(ja<0||ja>=NA)continue;for(let db=-reachStep;db<=reachStep;db++){const jb=ib+db;if(jb<0||jb>=NB)continue;const c2=ja*NB+jb;if((nearC||Dp[c2]>-NEAR)&&(da*da>1||db*db>1))continue;const v2=prev[c2]+10*(Math.abs(da)+Math.abs(db))+(pk?.get(c2*m+c)||0);if(v2<best){best=v2;arg=c2;}}}
+   const DEPTH=2e4,DSQ=.02,DRIFT=.05,reachStep=TAIL_STEP/10,cost=new Float64Array(m),prev=new Float64Array(m),from=times.map(()=>new Int16Array(m));
+   const W=10,END=2000,body=x=>x>0?x*(1+x/DSQ):0,swing=c=>Math.abs(G[c][0])+Math.abs(G[c][1]),node=(k,c)=>{const d=D[k][c],a=DA[k][c];return DEPTH*((d>0?d:0)+body(a)+(W-1)*body(a-DM[k]))+DRIFT*swing(c);};
+   const pen=times.map(()=>null),path=new Int16Array(n),viterbi=()=>{for(let c=0;c<m;c++)cost[c]=node(0,c)+END*swing(c);
+    for(let k=1;k<n;k++){prev.set(cost);const pk=pen[k],Dk=D[k],Dp=D[k-1];for(let c=0;c<m;c++){const ia=Math.floor(c/NB),ib=c%NB,nearC=Dk[c]>-NEAR||DA[k][c]>-NEAR;let best=Infinity,arg=-1;
+      for(let da=-reachStep;da<=reachStep;da++){const ja=ia+da;if(ja<0||ja>=NA)continue;for(let db=-reachStep;db<=reachStep;db++){const jb=ib+db;if(jb<0||jb>=NB)continue;const c2=ja*NB+jb;if((nearC||Dp[c2]>-NEAR||DA[k-1][c2]>-NEAR)&&(da*da>1||db*db>1))continue;const v2=prev[c2]+10*(Math.abs(da)+Math.abs(db))+(pk?.get(c2*m+c)||0);if(v2<best){best=v2;arg=c2;}}}
       cost[c]=best+node(k,c);from[k][c]=arg;}}
-    let last=Infinity;for(let c=0;c<m;c++)if(cost[c]+swing(c)<last){last=cost[c]+swing(c);path[n-1]=c;}
+    let last=Infinity;for(let c=0;c<m;c++)if(cost[c]+END*swing(c)<last){last=cost[c]+END*swing(c);path[n-1]=c;}
     for(let k=n-1;k>0;k--)path[k-1]=from[k][path[k]];};
-   const midDepth=(k,a,b)=>{let mx=-Infinity;for(const X of [S[k-1],H[k],S[k]]){st=X.st;tails.world((a[0]+b[0])/2*DEG,(a[1]+b[1])/2*DEG,(v,soft)=>{mx=Math.max(mx,into(v,way,!soft)+margin);},X.F);}return mx;};
+   // a step's depth half way, under the poses at both its ends and between them, and the body's alone, which its charge
+   // weighs W - 1 times over again, as a sample's
+   const midDepth=(k,a,b)=>{let mx=-Infinity,fb=-Infinity;const ma=(a[0]+b[0])/2,mb=(a[1]+b[1])/2;for(const X of [S[k-1],H[k],S[k]]){st=X.st;tails.world(ma*DEG,mb*DEG,(v,soft)=>{mx=Math.max(mx,into(v,way,!soft)+margin);},X.F);const fl=tails.fleshDepth(X.flesh,ma*DEG,mb*DEG);mx=Math.max(mx,tails.through(obstacles,X.F,ma,mb)+margin,fl);fb=Math.max(fb,fl);}return [mx,fb];};
    for(let it=0;it<4;it++){viterbi();let found=false;
-    for(let k=1;k<n;k++){const a=G[path[k-1]],b=G[path[k]];if(a[0]===b[0]&&a[1]===b[1])continue;const d=midDepth(k,a,b);if(d>0){(pen[k]??=new Map()).set(path[k-1]*m+path[k],DEPTH*d+1e3);found=true;}}
+    for(let k=1;k<n;k++){const a=G[path[k-1]],b=G[path[k]];if(a[0]===b[0]&&a[1]===b[1])continue;const [d,fb]=midDepth(k,a,b);if(d>0){(pen[k]??=new Map()).set(path[k-1]*m+path[k],DEPTH*(d+(W-1)*body(fb))+1e3);found=true;}}
     if(!found)break;}
    const out=times.map((_,k)=>G[path[k]].slice()),pushes=times.map(()=>[0,0,0]);
    for(let k=0;k<n;k++)if(D[k][path[k]]>0){st=S[k].st;let deep=0;tails.world(G[path[k]][0]*DEG,G[path[k]][1]*DEG,(v,soft)=>{const dd=into(v,way,!soft)+margin;if(dd>deep){deep=dd;pushes[k]=way.clone().multiplyScalar(dd).toArray();}},S[k].F);}
    return {out,pushes};};
   // planned: where the followed path leaves the tail in contact as the fit measures it (into() plus the margin above 0,
-  // so a tail within the margin of the floor or an obstacle counts: 4 mm on the climb), at a sample or half way to one,
+  // so a tail within the margin of the floor or an obstacle counts: 4 mm on the climb), or in the body (within FLESH_GAP
+  // of it, or inside it: fleshDepth above 0; the body is weighed in the planned pass alone, which moves nothing else: in
+  // the fit's own passes it moved the trunk, and the skunk's window read 250 instants over the gate's limits, not 90), at
+  // a sample or half way to one,
   // the planned one replaces it (after the balance, or the climb's inside it, where the tail moves nothing else; the
   // fit's own passes keep the followed one and the trunk moves it asks).
-  const solveTail=(planned=false)=>{const S=times.map(t=>{st=stage(t);poseAt(t);return {st,F:tails.frame()};});
+  const solveTail=(planned=false)=>{const S=times.map(t=>{st=stage(t);poseAt(t);const F=tails.frame();return {st,F,flesh:planned?tails.fleshPrep(fleshPts(),F):null};});
    const follow=order=>{const out=new Array(n),pushes=times.map(()=>[0,0,0]);let cur=[0,0];
-    for(const k of order){st=S[k].st;const depth=(a,b,visit)=>{let m=-Infinity;tails.world(a*DEG,b*DEG,(v,soft)=>{const d=into(v,way,!soft)+margin;if(visit)visit(d);if(d>m)m=d;},S[k].F);return m;};
+    for(const k of order){st=S[k].st;const depth=(a,b,visit)=>{let m=-Infinity;tails.world(a*DEG,b*DEG,(v,soft)=>{const d=into(v,way,!soft)+margin;if(visit)visit(d);if(d>m)m=d;},S[k].F);return Math.max(m,tails.fleshDepth(S[k].flesh,a*DEG,b*DEG,gridAt(a,b)));};
      const rest=cur.map(v=>Math.round(.8*v));
      if(depth(...rest)<=0)cur=rest;
      // The nearest bend within TAIL_STEP that clears, and clears half way there from the bend before; else the least deep
@@ -288,14 +613,17 @@ export function createClearanceFit(duration,{step=.02}={}){
    for(let k=n-2;k>=0;k--)for(const j of [0,1])out[k][j]=clamp(out[k][j],out[k+1][j]-TAIL_STEP,out[k+1][j]+TAIL_STEP);
    for(let k=0;k<n;k++)ch.tail[k]=out[k].map((v,j)=>(out[Math.max(0,k-1)][j]+v+out[Math.min(n-1,k+1)][j])/3*smooth(Math.min(times[k],duration-times[k])/(EASE/2)));
    // Where the join or the softening left a bend in contact, the nearest bend that clears replaces it.
-   for(let k=0;k<n;k++){st=S[k].st;const depth=(a,b)=>{let m=-Infinity;tails.world(a*DEG,b*DEG,(v,soft)=>{m=Math.max(m,into(v,way,!soft)+margin);},S[k].F);return m;},c0=ch.tail[k];
+   for(let k=0;k<n;k++){st=S[k].st;const depth=(a,b)=>{let m=-Infinity;tails.world(a*DEG,b*DEG,(v,soft)=>{m=Math.max(m,into(v,way,!soft)+margin);},S[k].F);return Math.max(m,tails.fleshDepth(S[k].flesh,a*DEG,b*DEG,gridAt(a,b)));},c0=ch.tail[k];
     if(depth(...c0)<=0||depth(...out[k])>0)continue;const near=c=>Math.abs(c[0]-c0[0])+Math.abs(c[1]-c0[1]);
     for(const c of [out[k],...TAIL_TRY.filter(c=>Math.abs(c[0]-c0[0])<=TAIL_STEP&&Math.abs(c[1]-c0[1])<=TAIL_STEP).sort((x,y)=>near(x)-near(y))])if(depth(...c)<=0){ch.tail[k]=c;break;}}
    // Followed from moment to moment, a tail held down stays pressed against what holds it: the cow's, sat on in the
    // window's roll, was pinned at the grid's corner 3 cm in the floor, the clear side 180 degrees away.
-   if(planned){const H=times.map((t,k)=>{if(!k)return null;const h=(times[k-1]+t)/2;st=stage(h);poseAt(h);return {st,F:tails.frame()};});
-    const deep=(X,c)=>{st=X.st;let m=-Infinity;tails.world(c[0]*DEG,c[1]*DEG,(v,soft)=>{m=Math.max(m,into(v,way,!soft)+margin);},X.F);return m;};
-    if(ch.tail.some((c,k)=>deep(S[k],c)>0||k&&deep(H[k],[(c[0]+ch.tail[k-1][0])/2,(c[1]+ch.tail[k-1][1])/2])>0)){const plan=planTail(S,H);for(let k=0;k<n;k++)ch.tail[k]=plan.out[k];return plan.pushes;}}
+   if(planned){const H=times.map((t,k)=>{if(!k)return null;const h=(times[k-1]+t)/2;st=stage(h);poseAt(h);const F=tails.frame();return {st,F,flesh:tails.fleshPrep(fleshPts(),F)};});
+    const deep=(X,c)=>{st=X.st;let m=-Infinity;tails.world(c[0]*DEG,c[1]*DEG,(v,soft)=>{m=Math.max(m,into(v,way,!soft)+margin);},X.F);m=Math.max(m,tails.through(obstacles,X.F,c[0],c[1])+margin);return Math.max(m,tails.fleshDepth(X.flesh,c[0]*DEG,c[1]*DEG,gridAt(c[0],c[1])));};
+    if(ch.tail.some((c,k)=>deep(S[k],c)>0||k&&deep(H[k],[(c[0]+ch.tail[k-1][0])/2,(c[1]+ch.tail[k-1][1])/2])>0)){const plan=planTail(S,H);
+     // eased to rest at both ends as the followed path is; where that leaves a bend in contact, the plan's own
+     for(let k=0;k<n;k++){const e=smooth(Math.min(times[k],duration-times[k])/(EASE/2)),c0=plan.out[k].map(v=>v*e);ch.tail[k]=e<1&&deep(S[k],c0)>0?plan.out[k]:c0;}
+     return plan.pushes;}}
    return pushes;};
   // Each round the torso moves the trunk, then the head, against the moved trunk, turns, bows and moves it for what is
   // left, then the tail bends and lifts it for what is left; a last pass fits the head and tail to the finished trunk.
@@ -328,13 +656,14 @@ export function createClearanceFit(duration,{step=.02}={}){
      if(pw>0&&pn){const N=V(...pn).normalize(),along=Math.max(0,out.dot(N));out.multiplyScalar(1-pw).addScaledVector(N,along*pw);}need[id].push(out.toArray());}}
    return need;};
   const build=()=>{tracks=Object.fromEntries(Object.keys(ch).map(k=>[k,track(times.map((t,i)=>[t,...ch[k][i]]))]));};
-  // What is left after fitting, on the same grid: the deepest torso, head, tail and limb points.
+  // What is left after fitting, on the same grid: the deepest torso, head, tail and limb points (a tail's as the fit
+  // bends it, before the play presses it: into, and through, which reads a point through the wall past its far face).
   const report=()=>{const left=Object.fromEntries(['trunk','head','tail',...LIMBS].map(k=>[k,{depth:0,t:0}]));
    for(const t of times){st=stage(t);poseAt(t);probe.update();const note=(k,d)=>{if(d>left[k].depth)left[k]={depth:d,t};};
     for(const i of torso){p.set(probe.x[i],probe.y[i],probe.z[i]);note('trunk',into(p,way));}
     for(const i of head){p.set(probe.x[i],probe.y[i],probe.z[i]);note('head',into(p,way));}
     for(const id of LIMBS)for(const i of limbPts[id]){p.set(probe.x[i],probe.y[i],probe.z[i]);note(id,into(p,way));}
-    if(tails?.count){const [a,b]=fit.tail(t);tails.world(a*DEG,b*DEG,(v,soft)=>note('tail',into(v,way,!soft)));}}
+    if(tails?.count){const [a,b]=fit.tail(t);tails.world(a*DEG,b*DEG,(v,soft)=>note('tail',into(v,way,!soft)));note('tail',tails.through(obstacles,tails.frame(),a,b));}}
    fit.report=left;};
   fit.solveLimbs=({rounds:limbRounds=3,planted=null}={})=>{tracks=null;for(let r=0;r<limbRounds;r++){const need=limbNeed(planted);for(const id of LIMBS)add(id,need[id],free.limbs);}build();report();return fit;};
   // fit.report is what the motion as it stood at the last solve leaves in the floor and the obstacles. The traversals'
