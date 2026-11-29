@@ -47,13 +47,26 @@ export function createWallVault(worker,profile={id:'horse'}){
  // so the shoulder stays within reach), so the vault has no free flight to keep its spin through. Planted, the
  // elbows bend back and out as in a dip: bent down, the forearms of the bigger
  // bodies crossed the wall's near edge, and the fit dragged the hands 20 to 30 cm off the top (an elbow whip of 27 m/s).
- const PUSH=[-1,0,.8];
+ // While both palms are down, from the hands' landing to the right hand's release, they bend out to the sides instead,
+ // and partly up the chest (FLARE, 31 degrees up from straight out; weighted in from the reach's key as PUSH was). The
+ // trunk brings the shoulders down to the wrists there (4.7 to 8.4 cm below them at 0.73 to 0.75 s), so the arms fold
+ // deep (88 to 122 degrees at the most); bent back in the chest, which leans 30 degrees and more over the hands, every
+ // arm's elbow rode up 12.2 to 17.7 cm over its shoulder (the bend side 0.70 to 0.86 up, as much as 0.46 more up than
+ // out), and the arms seemed to turn over backwards before the push. Flared, the bend side is 0.37 to 0.43 more out
+ // than up, and the elbows still ride 9 to 11 cm over the shoulders: folded so deep, an elbow bent any way but down (into
+ // the wall) rides up, and the higher the more of the chest's up it takes (6.3 to 8.4 cm with 0.3 of it, 7.4 to 9.4 with
+ // 0.4; the pig director's right 11.8 and 12.7). The chest's up keeps the
+ // forearms off the wall's near edge (bent out and down, (0, -.2, 1), they went 0.5 to 5.6 cm into it), and the pig
+ // director's physics check reads clean for 0.5 to 0.65 of it: twelve readings over the limits at 0.4 (to 13.6 times
+ // them, its left forearm on the wall's near face as the body springs), two at 0.7 (11.4 times). The left elbow turns
+ // back to the dip's by the legs up and out (1.10 s), for the push.
+ const PUSH=[-1,0,.8],FLARE=[0,.6,1];
  const foot=(x,z,hoof=0,heading=0,lift=0)=>({f:'world',p:[x,ANKLE,z],hoof,heading,lift,plant:true}),stance=(s,dx=0)=>foot(fitB.foot(s,dx)[0],fitB.foot(s)[2]);
  const LIMB={
   'leg-1':[[0,stance(-1)],[.40,foot(-.035-back,-.20)],[.65,foot(-.035-back,-.20)],[.82,foot(-.035-back,-.20,20,0,.25)],[.98,{f:'pelvis',p:[.14,-.18,-.16],hoof:40}],[1.10,{f:'pelvis',p:[.26,.02,-.10],hoof:30}],[1.22,{f:'pelvis',p:[.44,-.08,-.10],hoof:15}],[1.36,{f:'pelvis',p:[.30,-.42,-.11],hoof:5}],[1.50,{f:'pelvis',p:[.12,-.62,-.12],hoof:0}],[1.64,foot(.92,-.06)],[2.00,foot(.92,-.06)],[2.40,stance(-1,1)]],
   leg1:[[0,stance(1)],[.40,foot(.06-back,.16)],[.65,foot(.06-back,.16)],[.82,foot(.06-back,.16,20,0,.25)],[.98,{f:'pelvis',p:[.18,-.14,.18],hoof:40}],[1.10,{f:'pelvis',p:[.34,0,.18],hoof:30}],[1.22,{f:'pelvis',p:[.46,-.02,.16],hoof:15}],[1.36,{f:'pelvis',p:[.34,-.38,.14],hoof:5}],[1.50,{f:'pelvis',p:[.14,-.60,.13],hoof:0}],[1.64,foot(.98,.22)],[2.00,foot(.98,.22)],[2.40,stance(1,1)]],
-  'arm-1':[[0,{f:'chest',p:restWrist(-1)}],[.40,{f:'world',p:[palmX-.09,1.12,-.18]}],[.65,{f:'world',p:[palmX,top,-.18],palm:0,elbow:PUSH}],[1.62,{f:'world',p:[palmX,top,-.18],palm:0,elbow:PUSH}],[1.78,{f:'chest',p:[.14,-.30,-.30]}],[1.96,{f:'chest',p:[.08,-.36,-.30]}],[2.40,{f:'chest',p:restWrist(-1)}]],
-  arm1:[[0,{f:'chest',p:restWrist(1)}],[.40,{f:'world',p:[palmX-.09,1.12,.10]}],[.65,{f:'world',p:[palmX,top,.10],palm:0,lift:.25,elbow:PUSH}],[.86,{f:'world',p:[palmX,top,.10],palm:0,lift:.25,elbow:PUSH}],[1.10,{f:'chest',p:[.14,.22,.44],elbow:[0,-1,.3]}],[1.36,{f:'chest',p:[.12,.12,.44],elbow:[0,-1,.3]}],[1.64,{f:'chest',p:[.08,-.36,.30]}],[2.40,{f:'chest',p:restWrist(1)}]],
+  'arm-1':[[0,{f:'chest',p:restWrist(-1)}],[.40,{f:'world',p:[palmX-.09,1.12,-.18]}],[.65,{f:'world',p:[palmX,top,-.18],palm:0,elbow:FLARE}],[.86,{f:'world',p:[palmX,top,-.18],palm:0,elbow:FLARE}],[1.10,{f:'world',p:[palmX,top,-.18],palm:0,elbow:PUSH}],[1.62,{f:'world',p:[palmX,top,-.18],palm:0,elbow:PUSH}],[1.78,{f:'chest',p:[.14,-.30,-.30]}],[1.96,{f:'chest',p:[.08,-.36,-.30]}],[2.40,{f:'chest',p:restWrist(-1)}]],
+  arm1:[[0,{f:'chest',p:restWrist(1)}],[.40,{f:'world',p:[palmX-.09,1.12,.10]}],[.65,{f:'world',p:[palmX,top,.10],palm:0,lift:.25,elbow:FLARE}],[.86,{f:'world',p:[palmX,top,.10],palm:0,lift:.25,elbow:FLARE}],[1.10,{f:'chest',p:[.14,.22,.44],elbow:[0,-1,.3]}],[1.36,{f:'chest',p:[.12,.12,.44],elbow:[0,-1,.3]}],[1.64,{f:'chest',p:[.08,-.36,.30]}],[2.40,{f:'chest',p:restWrist(1)}]],
  };
  const spec=t=>{const tr=trunkAt(t),limbs={};for(const id of Object.keys(LIMB))limbs[id]=keyedLimb(LIMB[id],t,tr);return posedFrom(tr,limbs,{poles:steady?id=>steady(id,t):null,offsets:fit?.limb?id=>fit.limb(id,t):null,snaps:fit?.plant?id=>fit.plant(id,t):null,turns:turnRef?b=>turnRef(b,t):null});};
  // Fit this character's surface: trunk, head and tail out of the floor and the wall.

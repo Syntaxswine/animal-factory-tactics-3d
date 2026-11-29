@@ -10,6 +10,7 @@ import * as BALANCE from '../dist/tactics/traversal-balance.js';
 import {steadyPoles,steadyTurns,createSurfaceProbe,MASS_SEGMENTS,BODY_MASS,smooth} from '../dist/tactics/traversal-pose.js';
 import {WALL} from '../dist/tactics/wall-climb.js';
 import {WINDOW} from '../dist/tactics/window-dive.js';
+import {LOW_WALL} from '../dist/tactics/wall-vault.js';
 import {edgeBoxes} from '../dist/tactics/traversal-fit.js';
 import {rigKey} from '../dist/tactics/idle-motion.js';
 import {IDLE_FITS} from '../dist/tactics/idle-fits.js';
@@ -1048,6 +1049,35 @@ for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, e
     const G=hull(old.concat(x.tailPts||[],came.flatMap(q=>(x.footPts?.[q]||[]).map(v=>[co[0]+want[k]*(v[0]-co[0]),co[1]+want[k]*(v[1]-co[1])])))),H=x.hull||[];
     const off=H.length===G.length?Math.max(...H.map((p,q)=>Math.hypot(p[0]-G[q][0],p[1]-G[q][1]))):Infinity;
     assert.ok(came.length>0&&Math.abs((x.landing??-1)-want[k])<1e-12&&off<1e-9,`window: at ${T[i0+k].toFixed(3)} s the last step's foot is taken in at ${x.landing?.toFixed(3)} (${want[k].toFixed(3)}), its outline ${off.toExponential(1)} m from the standing foot's and the tail's points with the arriving foot's drawn in, as this sample has them`);}}
+  // On the low wall the planted elbows bend out to the sides (wall-vault.js, FLARE), and the arms keep off the wall.
+  // Every 10 ms from the reach (0.40 s, where the elbows' bend is first keyed), to the right hand's lift-off (0.92, 60 ms
+  // after its release) for the right arm and to the legs up and out (1.10, the left elbow back to the dip's, its hand
+  // still down) for the left, each elbow's bend side (the elbow off the line from the shoulder to the wrist: a
+  // direction, which the wall below and the physics check above box in; how high the elbow rides comes mostly from the
+  // fold the trunk's crouch asks) points out from the body's middle more than up, by at least 0.25. Bent back in the
+  // chest's frame, as for the push, every mammal's elbows pointed up over the shoulders while the hands were down (up
+  // less out at most 0.12 to 0.46, the horse to the pig director, both right arms at 0.84 s), and the arms seemed to turn
+  // over backwards before the push; flared, at most -0.38 to -0.35 (the pig director's left at 1.10 s the most). The
+  // threshold sits between the two. Bent down instead, the forearms crossed the wall's near edge: so every 5 ms from
+  // 0.60 to 1.20 s every point of the arms (the forearm-and-hand meshes, the shirt's points on arm bones) stays at least
+  // 1 cm (the physics check's contact distance) outside the wall's box, but a hand's own points above the top less 2 cm
+  // while it is down and for its 60 ms of lift-off (the right hand is within 0.2 cm of the top 5 ms after letting go).
+  // Out and down, (0, -.2, 1), puts the forearms 0.5 to 5.6 cm into it; out and a little up, (0, .2, 1), up to 0.65 cm; a
+  // right hand dragged over the top after its lift-off, 0.2 to 1.8 cm; the fix keeps 1.98 cm at least (the rabbit's right
+  // forearm at 0.690 s). Neither guards the physics check: the pig director's reads clean only for the chest's up 0.5 to
+  // 0.65 (wall-vault.js), and 0.7 passes both.
+  if(kind==='low-wall'){const D=motion.duration,P=n=>bones[n].getWorldPosition(new T.Vector3());let worst={v:-Infinity};
+   for(let k=0;k<=70;k++){const t=.40+k/100;motion.apply(t/D);
+    for(const s of [-1,1]){if(t>(s>0?.92:1.10)+1e-9)continue;const sh=P('upperArm'+s),ax=P('hand'+s).sub(sh).normalize(),side=P('forearm'+s).sub(sh);side.addScaledVector(ax,-side.dot(ax)).normalize();
+     const v=side.y-s*side.z;assert.ok(Number.isFinite(v),`low-wall: the ${s<0?'left':'right'} elbow has no bend side at ${t.toFixed(2)} s`);if(v>worst.v)worst={v,t,s};}}
+   assert.ok(worst.v<=-.25,`low-wall: the ${worst.s<0?'left':'right'} elbow's bend side points ${worst.v.toFixed(3)} more up than out at ${worst.t.toFixed(2)} s (-0.25 at most: out to its side more than up)`);
+   const box=edgeBoxes(LOW_WALL.edge,LOW_WALL.half,[[0,LOW_WALL.top]])[0],pr=createSurfaceProbe(m.worker,{stride:1});let near={d:Infinity},read=0;
+   for(let k=0;k<=120;k++){const t=.6+k*.005;motion.apply(t/D);pr.update();
+    for(let i=0;i<pr.count;i++){const name=pr.names[pr.part[i]],b=pr.boneNames[pr.bone[i]];if(!(/^forearm and hand/.test(name)||/shirt/.test(name)&&/^(upperArm|forearm|hand|fingers)/.test(b)))continue;
+     if(/^(hand|fingers)/.test(b)&&pr.y[i]>LOW_WALL.top-.02&&t<=(/-1$/.test(b)?1.62:.86)+.06+1e-9)continue;read++;const x=pr.x[i],y=pr.y[i],z=pr.z[i],dx=Math.max(box.min[0]-x,0,x-box.max[0]),dy=Math.max(box.min[1]-y,0,y-box.max[1]),dz=Math.max(box.min[2]-z,0,z-box.max[2]);
+     const d=dx||dy||dz?Math.hypot(dx,dy,dz):-Math.min(x-box.min[0],box.max[0]-x,box.max[1]-y,z-box.min[2],box.max[2]-z);if(d<near.d)near={d,t,b,name};}}
+   assert.ok(read>0&&Number.isFinite(near.d),`low-wall: read ${read} points of the arms against the wall`);
+   assert.ok(near.d>=.01,`low-wall: a point of the ${near.name} (${near.b}) is ${(100*near.d).toFixed(2)} cm outside the wall at ${near.t.toFixed(3)} s (1 cm at least; inside if negative)`);}
   // Cut short where the tail is bent (as a casualty ends a crossing), the tail still comes back exactly.
   motion.apply(.6);motion.dispose();for(const [part,base]of tails)assert.deepEqual(part.geometry.attributes.position.array,base,`${kind}: the ${part.name} is not given back`);}
 });

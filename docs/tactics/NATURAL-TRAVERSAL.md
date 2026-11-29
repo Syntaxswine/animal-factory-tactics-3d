@@ -5769,6 +5769,111 @@ which the authored motion leans on and the plan keeps as a grip; along a face th
 along the far face at up to 8.17 m/s^2 past MU fy: the palm's friction there depends on how hard it presses, which this
 bound does not ask for).
 
+### 2026-11-28 (physics balance, forty-eighth part): the low wall's planted elbows bend out through the load
+
+The user saw the skunk's arms turn over backwards before the low wall's push (2026-11-28). From the hands' landing on
+the top (0.65 s) to the right hand's release (0.86: the load and the spring's first 40 ms) both palms are planted, and
+their elbows were bent back in the chest's frame (PUSH, (-1, 0, .8), mirrored per side), as in a dip: bent down, the
+bigger bodies' forearms had crossed the wall's near edge (the comment over PUSH). While the palms are down the trunk
+brings the shoulders down to the wrists (4.7 to 8.4 cm below them at 0.73 to 0.75 s) and the arms fold deep (88 to 122
+degrees at the most), and the chest leans over the hands, the pelvis pitched 22 to 30 degrees and the chest flexed 8
+more, so the chest's back points up: every arm's elbow rose 12.2 to 17.7 cm over its shoulder and 22.9 to 25.2 cm
+before it, each elbow's bend side (the elbow off the line from its shoulder to its wrist) 0.70 to 0.86 up at the most
+and 0.28 to 0.70 out to its side at the least, up to 0.46 more up than out (probe-loadelbow.mjs, probe-armfold.mjs on
+var-f26base, a copy of the tree before: loadelbow-f26base.txt, armfold-f26base.txt). In the frames the left forearm (on
+the right: the camera faces the skunk) stands upright beside the head.
+
+![The skunk at 0.74 s (the load) and 0.84 s (the spring's start), before the fix (top) and after it (bottom)](images/low-wall-elbows-2026-11-28/before-after.jpg)
+
+`dist/tactics/wall-vault.js`: while the palms are down the planted elbows bend out to the sides, and partly up the chest
+(FLARE, (0, .6, 1) in PUSH's frame, 31 degrees up from straight out), keyed at the landing and at the release and
+weighted in from the reach's key (0.40 s) as PUSH was; the left elbow, its hand still planted, turns back to PUSH by the
+legs up and out (1.10 s), for the push, and the right hand lets go at the release as before. Flared, the bend side is
+0.44 to 0.47 up at the most and 0.70 to 0.88 out at the least, 0.37 to 0.43 more out than up (most up at the landing,
+where the reach still carries it); the elbows still ride 9.0 to 11.2 cm over the shoulders, folded as deep as before:
+an elbow folded so deep rides up whichever way it bends but down, into the wall, and the flare's up adds to it (6.3 to
+8.4 cm with 0.3 of it, 7.4 to 9.4 with 0.4, the pig director's right 11.8 and 12.7), the wall below and the physics
+check above boxing it in (loadelbow-f28.txt, armfold-f28.txt; probe-vaultclear.mjs: vaultclear2-e28h.txt, -e28f, -e28g).
+Before, the bend side swung 14.0 to 28.9 degrees from where the landing set it, up over the shoulder and down again;
+flared, it swings 8.5 to 18.3, forward as the spring begins at the release (probe-elbowtrack.mjs: elbowtrack-f26base.txt,
+elbowtrack-f28.txt). Through the reach it is at most 0.36 more out than up, where it was up to 0.22 more up than out (the
+pig foreman's right at 0.65 s), and after the right hand lets go, to its lift-off (0.92), at most 0.35 more out, where
+every right arm read 0.07 to 0.39 more up (probe-elbowtest.mjs: elbowreach-*.txt, elbowlift-*.txt). Through the spring (0.86 to
+1.10 s) the left bend side turns from forward-out to back-out as before, 52.9 to 67.6 degrees (58.4 to 64.9 before), at
+most 4.4 to 4.9 degrees in 10 ms (4.5 to 4.7; probe-springswing.mjs: springswing-f26base.txt, springswing-f28.txt); at
+1.10 s the right elbows are 0.1 to 6.3 cm from where they were (the pig director's the most), and by 1.16 s every elbow
+and wrist is within 0.5 cm of its old path (probe-armconverge.mjs: armconverge-f28.txt). The fastest turns of the bend
+sides, the right elbows' as the hooves land (16.5 degrees in 10 ms at 1.61 s on nine mammals), are the same; the pigs'
+right elbows' in the spring (11.5 and 12.5 at 1.02 and 1.03 s) are now under their landings'.
+
+The chest's up is what keeps the forearms off the wall. Every 5 ms from 0.60 to 1.20 s every point of the arms (the
+forearm-and-hand meshes, the shirt's points on arm bones), but a hand's own points above the top less 2 cm while it is
+down and for its 60 ms of lift-off, stays 1.98 cm at least outside the wall's box (the rabbit's right forearm at 0.690
+s; read every 2 ms, 1.95, review round 1). Each mammal's least gap is 0.07 to 2.06 cm less than it was, but the pig
+director's, 2.32 more (its left hand's heel had come 1.89 cm from the near face at 0.900 s; probe-armwall.mjs,
+PAD=.06: armwall2-tree.txt; POP=always, armwall-always-*.txt). The right hand is within 0.05 to 0.21 cm of the top 5 ms
+after letting go, before and after (lifting off), and 1 cm off by 0.92 s; the pig director's now dips 0.23 cm into the
+top at 0.895 s, where it had cleared it by 0.60 (its hands counted once let go: armwall-*.txt).
+
+- The low walls read nothing over the limits, on the official gate and on the push-only rig (fix 27's first review's,
+  which grips a hand only on a top or an edge): the pig director's two readings, 434.5 and 399.1% at 0.856 and 0.857 s
+  in the spring, are gone, and no other mammal had any (var-e28h, the tree's code with this change, against
+  var-f26base: 22 gates each, gate-f28h-lowwall.txt). Under the limits the reach reads higher where the flare is
+  weighted in: the rabbit's peak 44.5% at 0.516 s against 24.5% at 0.607 (30 ms over 20% against 7), the dog's 45.8% at
+  0.517 against 26.7% at 0.606 (30 ms against 8), the goat's, the bull's, the cow's and the sheep's 1.7 to 2.5 points
+  more (10.1% at the most), the same on both rigs; and the pig foreman's spring 3.3% at 0.862 s against none
+  (reachspan-f28.txt; review round 2's span-g12.txt). The gates' other checks fail as they did. The left upper arm runs
+  through the left thigh as the legs swing up, 3.2 to 5.7 cm at 1.065 to 1.085 s on ten mammals (none over 2 cm on the
+  pig foreman), and the pig director's left shoulder girdle 7.5 cm at 1.063, every pair over 2 cm within 0.08 cm and 2
+  ms of what it was; two pairs are new over the 1 cm the gate lists, the sheep's and the skunk's left upper arm through
+  the left shank, 1.01 and 1.02 cm at 1.074 and 1.078 s. The points over 8 m/s are as many but the rabbit's, seven
+  against six (its right wrist, 8.0 m/s at 0.998 s), and the pig foreman's, eleven against twelve (its right elbow's 8.3
+  at 0.992 s gone); the right palm swinging out after its release peaks 0.1 to 0.3 m/s faster on ten mammals (the pig
+  director's 9.8 at 1.002 s against 9.5 at 1.000, the rabbit's 9.5 against 9.2) and 0.14 slower on the horse (9.32
+  against 9.46), under the kick's ankles (9.6 to 10.4 m/s at 0.915 to 0.919 s) and the pig foreman's right knee (11.8 at
+  0.885), which are unchanged. The pig foreman's required force passes 5 body weights for 4 ms against 3 as its hooves
+  push off (the same peak, 8.9 at 0.884 s).
+- The physics check bounds the chest's up from both sides: the pig director's gate reads clean with 0.5, 0.55, 0.6 and
+  0.65 of it, twelve readings over the limits with 0.4 (to 1361.9% at 0.844 s, its left forearm on the wall's near face
+  as the body springs) and two with 0.7 (1139.1% at 0.871 and 0.872 s; review round 1's var-rv28-f05, -f055, -f065 and
+  -up6). Neither check in the test reads it; 0.7 passes both.
+- The clearance fit's report is as it was: the pig director's waistcoat on the wall's near edge 1.41 cm in at 0.940 s
+  against 1.40 (allowed 2), the pig foreman's 0.64 against 0.62 (probe-fitleft.mjs).
+- Tried and not kept (edit-vault-flare.mjs; the copies var-e28a to var-e28i, var-f28m-down, var-f28m-up2):
+
+  | the bend through the load (PUSH's frame) | kept | result |
+  |---|---|---|
+  | out and down, (0, -.2, 1), or out, down and back, (-.3, -.3, 1) | to the left hand's release (1.62 s) | the elbows at most 2.0 and 3.9 cm over the shoulders, but the right forearm 3.5 to 5.5 cm into the wall's near edge at 0.71 to 0.75 s (six mammals and four), and the left hand's fingers deeper in the top as it lets go (3.5 to 3.7 cm at 1.67 s on the horse, the rabbit and the dog, against 2.8 to 2.9; vaultclear-e28a.txt, vaultclear-e28b.txt) |
+  | out and up, (0, .2, 1), (0, .4, 1) or (-.3, .3, 1) | to the left hand's release | the left hand's fingers 3.0 to 3.5 cm into the top as it lets go on every mammal but the pigs (2.7 to 2.9 before); with (0, .2, 1) four right forearms 0.10 to 0.58 cm into the near edge and the sheep's left 0.63 at 0.73 to 0.75 s, with (0, .4, 1) the pig director's right hand 0.9 cm in at 0.90 s (vaultclear2-e28c.txt to vaultclear2-e28e.txt) |
+  | out and down, (0, -.2, 1), or out and a little up, (0, .2, 1) | through the load | every mammal's forearms 0.5 to 5.6 cm into the wall, or seven's 0.1 to 0.65 cm (armwall-always-var-f28m-down.txt, -up2.txt) |
+  | out and up the chest, (0, .3, 1), (0, .4, 1) or (0, .7, 1) | through the load | with (0, .3, 1) the pig director's right sleeve 0.3 cm into the wall at 0.78 s and the clearance fit leaving its head 8.87 cm in the wall at 0.760; with (0, .4, 1) its right hand 0.9 cm in at 0.90 s, its head 4.82 cm in at 0.740 (the test fails it there) and twelve readings over the limits; with (0, .7, 1) two (vaultclear2-e28f.txt, vaultclear2-e28g.txt, probe-fitleft.mjs, above) |
+  | out, up and back, (-.4, .5, 1) | through the load | the pig director's 22 readings, to 2129.7% at 0.854 s |
+
+TESTS (tests/natural-traversal.test.mjs): every mammal's test reads, on the low wall every 10 ms from the reach (0.40
+s), to the right hand's lift-off (0.92) for the right arm and 1.10 for the left, each elbow's bend side, and asks it at
+least 0.25 more out than up (a direction; how high the elbow rides it does not read): the old code reads 0.12 to 0.46
+at the most (both right arms at 0.84 s), the fix -0.38 to -0.35 (the pig director's left at 1.10 s the most). And every
+5 ms from 0.60 to 1.20 s every point of the arms, but a hand's own points above the top less 2 cm while it is down and
+for its 60 ms of lift-off, stays at least 1 cm (the physics check's contact distance) outside the wall's box, the
+points read counted (none read fails). Wrong versions fail them on the horse and the pig director: the code before; the
+flare on the right arm only, at the landing only (each arm's key at the release bent back), inward (0, .6, -1); the
+left elbow bent back and up at 0.875 s (review round 1's, up less out to -0.08); the reach's keys bent back and up
+(review round 2's: 0.72 more up than out at 0.48 s on the horse; on the pig director its head 4.6 cm in the wall, which
+the test reads first); out and down (0, -.2, 1) through the load (the forearms 2.60 and 0.50 cm into the wall); the
+let-go right hand dragged over the top (review round 2's: 1.56 and 1.79 cm in). On the horse only: out and a little up
+(0, .2, 1) through the load (its left forearm 0.10 cm in; the pig director's arms keep 2.36 cm off, and nine of the
+eleven come within 1 cm: armwall-always-var-f28m-up2.txt), and the right arm's key at 1.10 bent back and up (review
+round 2's: the right elbow only 0.19 more out than up at 0.92 s; its swing after the lift-off, the old code's, is not
+read). The fix passes, and so does (0, .7, 1) (mkmut-f28.sh, mkmut-f28b.sh, mkmut-f28c.sh, run-mut-f28b.sh:
+mut-f28b.txt). The test file passes (24 of 24 tests). The suite passes (2581 tests).
+
+Left: the elbows ride 9 to 11 cm over the shoulders while the palms are down, for the trunk brings the shoulders down to
+the wrists there and the arms fold deep, and the flare's up, which keeps the forearms off the wall, adds to it: the
+trunk's height in the load is the next step for them, not the flare; through the spring the left elbow still swings
+from forward-out to back-out (53 to 68 degrees; 58 to 65 before) ahead of the left hand's push; the left hand's fingers
+2.7 to 5.4 cm into the top's box as it lets go (1.67 s), as before; and the skunk's tail through its arms, the user's
+other report the same day.
+
 ## Integration
 
 The battle adapter matches the contract of Codex's `createSimpleTraversal(model, event, unit)`:
