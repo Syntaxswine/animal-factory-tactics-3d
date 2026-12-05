@@ -6188,6 +6188,99 @@ onto the side cut the wall's corner there, up to 7.0 cm. Some tails whip faster 
 cow's window). Building a crossing takes longer (3.0 times as long, the dog's climb 7.9 times; the battle builds a
 crossing when its event comes).
 
+### 2026-12-05 (build time, a note): the tail's planner reads only what can change its plan
+
+The forty-ninth part left the 27 crossings 3.0 times as long to build (514.4 s against the tree's 169.1, the skunk's
+climb 54.0 s against 8.0), and the battle builds each crossing when its event comes (Integration, below). Its planned
+pass (traversal-fit.js, planTail) fills two rows at every sample, the depth of each of the grid's 775 bends in the floor
+and the obstacle (D) and in the body (DA), and plans on them; an entry reaches the plan only as a cost above 0 and, for
+the near-contact step, above -NEAR, so every entry at or below -NEAR plans alike. The rows are now read only where an
+entry can come up to -NEAR, and there they are the floats they were, to the bit: no plan changes.
+
+- The body's row (fleshTable, in place of fleshDepth at every bend). mg is at most GAP, so a body point that lies at a
+  bend more than NEAR + GAP further out of the tail than its own allowance (its gap, or what it lies in at rest) cannot
+  lift that entry to -NEAR. Each point is turned back by each yaw as back() turns it; the pitch then turns it about the
+  tail's own z through the pivot, keeping its height and its radius there, so rings about that axis (tailRings: a cell
+  a degree round and a grid cell high and deep, its floor the least value the volume's grid has anywhere the volume
+  reads in it, a hundredth of a millimetre wider every way) show the pitches that can take it close enough, and only
+  those are read, as back() reads them; nor one whose cell's floor shows it cannot rise past its bend's deepest read so
+  far. Read at every bend in full, the skunk's climb read 1,559 body points a bend at each sample, 160 of which could
+  matter.
+- The tail inside the body (axesDepth): a column's crossings are read as cast, the parity of each part's crossings past
+  the point as a bit, its nearest crossing above and at or below it by a scan (the least past it and the least at or
+  before it, as the sorted search finds them), the distances only for the parts two lines hold; a point past the body's
+  box by more than half a column every way is held by none (on that coordinate no crossing lies past it on its own
+  line, or all do and no other line meets the body); a bend's 48 core points are passed over at once where their box
+  lies past the body's. The same depth, to the bit, as the part-by-part reading, kept (axesDepthAll).
+- The floor's and the obstacle's row: an eighth of a bend's points (slices) whose sphere lies more than the cut over the
+  floor and outside every box (the least face distance moves no more than its radius; opNorm bounds the frame's scale)
+  is not read; nor, in the press's reading (through, with its cut), a band whose sphere cannot lie in the box and whose
+  face's reach is no further than the cut (bandReach, as pressDepth reads its points).
+- bodyAxes casts the body axis by axis: the same crossings in each column, in the same order.
+
+Every DA and D row of the 27 crossings is the same above -NEAR, to the bit (7,166,923 entries of 12,186,100), and at
+or below it on both sides elsewhere (da-run.mjs, da-compare.mjs: final-da-compare.txt); played every 10 ms, every tail
+vertex (the position the skinning reads, and the tail's matrix), every bone's world matrix and the fit's report hash
+the same, 27 of 27 (time-one.mjs: v-fp-*.txt); and the forty-ninth part's tail probe, now on every vertex (it read
+every third), reads 0.00 cm everywhere, not one of its 2,464,812 vertex reads differing at all (probe-taildiff-all.mjs:
+v-probe-*.txt). TAIL_TABLE.check reads both rows in full as well, and every depth in the body's columns part by part as
+well, and counts where they part; the tests build the skunk's and the rabbit's low walls so (none parts; on the skunk's,
+4,059 entries at or below -NEAR differ, where the cuts drop points). The check is blind to what both of its readings
+share: with every core point's depth made -1 (both rows read through the one axesDepth) no entry parted, until the
+depths were read again part by part (456,436 then parted on the skunk's low wall, 6,164,751 on the rabbit's). Mutants
+(mkmut-final.mjs, check-run.mjs) caught: the body's cut 3 cm shallower (1,173 entries parted on the skunk), the eighths'
+and the bands' cuts 3 cm looser (52 and 141 on the skunk and the rabbit; 16), the pitches half a step short (195), the
+rings' cells a grid node short on one axis (167), a cell's floor trusted 1 cm too far (3,482), the body's box half a
+column tighter (912 and 21,576 depths), the nearest crossing at or before the point left out (196,685 and 5,480,212
+depths), a bend's core points passed over 5 cm early on one side (35 entries on the rabbit). Not caught: a crossing
+exactly at the point counted past it (none lies exactly there); and one part's crossings left out of the columns
+(bodyAxes), which both readings share: the overalls' leave the skunk's low wall as it was and change the rabbit's, which
+the comparison with the tree before shows (its report and tail hash differ) and the check cannot.
+
+Built one at a time with nothing else heavy running (time-table.mjs: table.jsonl, table.md; each crossing built twice
+from each tree in one process, the order reversed the second time; the box's load 10 to 26% during a build, a
+sixteenth of it the build itself), the 27 crossings take 296.8 s against 512.0 (1.73 times faster; the tree before the
+forty-ninth part, built once so, 156.1): the climbs 128.5 s against 244.9, the windows 131.8 against 205.2, the low walls 36.5
+against 61.9. Of what the forty-ninth part added (355.9 s), 215.2 s is gone. The two builds of each, in seconds:
+
+| crossing | before (s) | now (s) | times faster |
+|---|---|---|---|
+| window skunk | 36.8, 34.6 | 22.6, 20.8 | 1.64 |
+| window dog | 30.6, 30.9 | 16.3, 16.1 | 1.89 |
+| window cow | 26.1, 26.2 | 13.6, 13.5 | 1.93 |
+| window donkey | 27.9, 28.1 | 16.2, 17.1 | 1.68 |
+| window rabbit | 13.5, 13.7 | 11.7, 11.1 | 1.19 |
+| window sheep | 16.0, 16.7 | 13.9, 12.9 | 1.22 |
+| window bull | 24.5, 25.4 | 13.3, 14.1 | 1.82 |
+| window pig-foreman | 15.2, 15.3 | 12.9, 13.5 | 1.16 |
+| window pig-director | 14.5, 14.4 | 11.9, 11.8 | 1.22 |
+| low-wall skunk | 12.7, 12.4 | 7.0, 6.6 | 1.85 |
+| low-wall dog | 9.3, 9.1 | 4.7, 4.5 | 2.00 |
+| low-wall cow | 9.2, 8.9 | 4.3, 4.1 | 2.14 |
+| low-wall donkey | 7.5, 7.6 | 4.5, 4.4 | 1.70 |
+| low-wall rabbit | 3.7, 4.0 | 3.1, 3.0 | 1.27 |
+| low-wall sheep | 4.7, 4.8 | 3.7, 3.6 | 1.29 |
+| low-wall bull | 7.6, 7.6 | 4.1, 4.0 | 1.89 |
+| low-wall pig-foreman | 4.0, 4.1 | 3.3, 3.2 | 1.26 |
+| low-wall pig-director | 3.3, 3.2 | 2.5, 2.4 | 1.31 |
+| wall skunk | 54.4, 55.3 | 25.3, 25.4 | 2.16 |
+| wall dog | 40.3, 40.4 | 15.9, 15.7 | 2.55 |
+| wall cow | 39.0, 39.9 | 14.5, 15.0 | 2.68 |
+| wall donkey | 20.9, 22.1 | 12.8, 13.5 | 1.64 |
+| wall rabbit | 16.2, 15.9 | 11.8, 11.3 | 1.39 |
+| wall sheep | 19.9, 20.1 | 14.0, 13.8 | 1.44 |
+| wall bull | 32.6, 33.7 | 14.1, 14.6 | 2.31 |
+| wall pig-foreman | 10.4, 10.7 | 10.7, 10.4 | 1.00 |
+| wall pig-director | 8.9, 9.1 | 9.2, 9.1 | 0.99 |
+
+The pigs' climbs never plan, and take what they took. The rabbit's and the sheep's crossings gain least (1.2 to 1.4
+times): their small tails sit in their trousers, so most of their core points read inside the body and the cuts drop
+little there. Left: the climbs still take 9 to 25 s (the skunk's 25.4 against 6.8 before the forty-ninth part), and the
+battle builds a crossing when its event comes, so building one ahead of its event is still worth doing. Of what the
+planned pass still costs on the skunk's climb, the body's row and the floor's take about a quarter of the build each and
+bodyAxes under a tenth; groups finer than a band (by angle about the tail) would cut the floor's row and the press's
+further, by a second or two there.
+
 ## Integration
 
 The battle adapter matches the contract of Codex's `createSimpleTraversal(model, event, unit)`:

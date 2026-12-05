@@ -47,6 +47,14 @@ const FAR=.15;
 // The press (createTailBend's squash) on or off: the tests play a frame both ways to see what the press adds to how far
 // a point moves in it (round 2: squash's faces flipped, points jumping up to 14.5 cm in a frame).
 export const TAIL_PRESS={on:true};
+// The planner's rows (planTail: the floor's and the obstacle's, D, and the body's, DA) are read only where an entry can
+// come up to -NEAR, below which every entry plans alike (fleshTable, the floor row's eighths and through's cut). With
+// check on, each row is read in full as well, as it was before those cuts, and the two compared entry by entry: read
+// counts the entries, parted those that differ where either is above -NEAR, below those that differ where both are at
+// or below it (the cuts at work); and every depth read in the body's columns (axesDepth, depths) is read again part by
+// part as before (axesDepthAll), depthsParted counting those that differ. The tests build crossings so.
+export const TAIL_TABLE={check:false,read:0,parted:0,below:0,depths:0,depthsParted:0};
+const tableCheck=(a,b,near)=>{for(let c=0;c<a.length;c++){TAIL_TABLE.read++;if(Object.is(a[c],b[c]))continue;if(a[c]>-near||b[c]>-near)TAIL_TABLE.parted++;else TAIL_TABLE.below++;}};
 // A tail's way out from its root against an obstacle's box, for pressing it out of the box (squash) and for the planner
 // (through): the centre of its fitted points in each BAND of distance from the pivot at rest, from the pivot outward.
 // Where that way goes into the box, or through it between two centres, every point of the tail from there out that lies
@@ -122,6 +130,21 @@ const shadowDepth=(b,f,x,y,z)=>{
  if(f<2){if(y>=b.max[1]||(b.min[1]>0&&y<=b.min[1]))return -Infinity;return f===0?x-b.min[0]:b.max[0]-x;}
  if(x<=b.min[0]||x>=b.max[0])return -Infinity;return f===2?y-b.min[1]:b.max[1]-y;};
 const FACE_N=[[-1,0,0],[1,0,0],[0,-1,0],[0,1,0]];
+// For the planner's table (through with a cut): whether any point within r of band s's centre (C, in the world) can
+// press more than cut out of box b, as pressDepth reads it: one that can lie in the box (its height lifted to the
+// floor, as through lifts it) can; else every point of the band goes by the band's one face (the one its way went in
+// by, e, or the side its centre lies on; none, -Infinity), its depth past that face's plane no more than the sphere's,
+// and -Infinity outside the face's other extents.
+const bandReach=(b,e,C,s,r,cut)=>{const cx=C[3*s],cy=C[3*s+1],x0=cx-r,x1=cx+r,ylo=Math.max(0,cy-r),yhi=Math.max(0,cy+r),raised=b.min[1]>0;
+ if(x1>b.min[0]&&x0<b.max[0]&&(!raised||yhi>b.min[1])&&ylo<b.max[1])return true;
+ const f=e>=0?e:cx<b.min[0]?0:cx>b.max[0]?1:-1;if(f<0)return false;
+ if(f<2){if(ylo>=b.max[1]||(raised&&yhi<=b.min[1]))return false;return (f===0?x1-b.min[0]:b.max[0]-x0)>cut;}
+ if(x1<=b.min[0]||x0>=b.max[0])return false;return (f===2?yhi-b.min[1]:b.max[1]-ylo)>cut;};
+// Each grid bend's core points' box (min x, y, z, max x, y, z), for fleshTable: a bend whose box lies past the body's
+// padded box (bodyAxes' box) has every core point past it, where axesDepth reads -1.
+const coreBoxes=(t,GB)=>{const out=new Float64Array(6*GB.length);GB.forEach((G0,c)=>{const b=out.subarray(6*c,6*c+6);b.set([Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity]);for(const k of t.core)for(let a=0;a<3;a++){const v=G0[3*k+a];if(v<b[a])b[a]=v;if(v>b[3+a])b[3+a]=v;}});return out;};
+// Each band's reach about its centre (C0, as centresOf keeps it) over a grid bend's fitted points (pts), at the most.
+const bandRadii=(t,C0,pts)=>{const r=new Float64Array(t.nb);for(let k=0;k<t.sample.length;k++){const s=t.sband[k],d=Math.hypot(pts[3*k]-C0[3*s],pts[3*k+1]-C0[3*s+1],pts[3*k+2]-C0[3*s+2]);if(d>r[s])r[s]=d;}return r;};
 // each point's band and each fitted point's, by its distance from the pivot at rest (nb bands)
 const bandsOf=(base,pivot,sample,n,len)=>{const nb=Math.floor(len/BAND)+1,vband=new Uint16Array(n);
  for(let i=0;i<n;i++)vband[i]=Math.min(nb-1,Math.floor(Math.hypot(base[3*i]-pivot.x,base[3*i+1]-pivot.y,base[3*i+2]-pivot.z)/BAND));
@@ -167,25 +190,75 @@ function volumeAt(V,x,y,z){const h=V.h,N=V.N,sd=V.sd,nx=N[0],ny=N[1],nz=N[2];
  const ix=Math.min(qx|0,nx-2),iy=Math.min(qy|0,ny-2),iz=Math.min(qz|0,nz-2),tx=qx-ix,ty=qy-iy,tz=qz-iz,o=(iz*ny+iy)*nx+ix,Y=nx,Z=nx*ny,x0=1-tx;
  const c00=sd[o]*x0+sd[o+1]*tx,c10=sd[o+Y]*x0+sd[o+Y+1]*tx,c01=sd[o+Z]*x0+sd[o+Z+1]*tx,c11=sd[o+Z+Y]*x0+sd[o+Z+Y+1]*tx;
  return (c00*(1-ty)+c10*ty)*(1-tz)+(c01*(1-ty)+c11*ty)*tz+(out>0?Math.sqrt(out)*h:0);}
+// Where a body point can lie in a tail's volume less than s deep in it at some grid bend, for the planner's table
+// (fleshTable): rings about the tail's pivot (axis z, its own; the bend's pitch turns a point about it, keeping its
+// height w and its radius r from the pivot), each RING_PHI cells round, the cell's floor on the volume taken as the
+// least grid value whose cell the volume reads anywhere in the cell's box (RING_PAD wider every way, past any rounding
+// in where a point is taken to lie): volumeAt is a mean of its cell's eight corners (in [0, 1] each), plus the way to
+// the grid off it, so it is no less there. A ring's runs: its cells less than s deep, as angles from -pi (a run across
+// pi goes on past it); none, or every one (RING_ALL); a ring with any keeps its cells' floors (lo, a little under, as
+// float32). Over the box FAR round the tail's at rest, where back() reads.
+const RING_PHI=360,RING_DPHI=2*Math.PI/RING_PHI,RING_PAD=1e-5,RING_NONE=new Float64Array(0),RING_ALL=Float64Array.of(-Math.PI,Math.PI);
+// How far a frame (three.js elements) can carry two points 1 apart, at most: its 3x3's largest singular value, bounded
+// by Gershgorin's discs on its columns' products (exact for a turn and one scale), a little over for rounding.
+const opNorm=E=>{const c=[[E[0],E[1],E[2]],[E[4],E[5],E[6]],[E[8],E[9],E[10]]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];let m=0;
+ for(let i=0;i<3;i++){let r=dot(c[i],c[i]);for(let j=0;j<3;j++)if(j!==i)r+=Math.abs(dot(c[i],c[j]));if(r>m)m=r;}return Math.sqrt(m)*(1+1e-9);};
+function tailRings(t,s){const bx=t.box,p=t.pivot,d=t.vol.h,w0=bx[2]-FAR-p.z,nw=Math.max(1,Math.ceil((bx[5]-bx[2]+2*FAR)/d));
+ const rmax=Math.max(...[[bx[0]-FAR,bx[1]-FAR],[bx[0]-FAR,bx[4]+FAR],[bx[3]+FAR,bx[1]-FAR],[bx[3]+FAR,bx[4]+FAR]].map(([x,y])=>Math.hypot(x-p.x,y-p.y))),nr=Math.max(1,Math.ceil(rmax/d));
+ return {s,w0,d,nw,rmax,nr,runs:new Array(nw*nr),lo:new Array(nw*nr)};}
+function ringRuns(t,R,iw,ir){const V=t.vol,h=V.h,N=V.N,sd=V.sd,mn=V.min,p=t.pivot,P=RING_PAD,nx=N[0],ny=N[1],s=R.s+1e-7,r0=ir*R.d,r1=r0+R.d,z0=p.z+R.w0+iw*R.d;
+ const cell=(v,a)=>Math.min(Math.max(Math.floor((v-mn[a])/h),0),N[a]-2),k0=cell(z0-P,2),k1=cell(z0+R.d+P,2)+1,hot=new Uint8Array(RING_PHI),floor=new Float32Array(RING_PHI);let n=0;
+ for(let f=0;f<RING_PHI;f++){const a0=-Math.PI+f*RING_DPHI,a1=a0+RING_DPHI,c0=Math.cos(a0),s0=Math.sin(a0),c1=Math.cos(a1),s1=Math.sin(a1);
+  const i0=cell(p.x+Math.min(r0*c0,r0*c1,r1*c0,r1*c1)-P,0),i1=cell(p.x+Math.max(r0*c0,r0*c1,r1*c0,r1*c1)+P,0)+1,j0=cell(p.y+Math.min(r0*s0,r0*s1,r1*s0,r1*s1)-P,1),j1=cell(p.y+Math.max(r0*s0,r0*s1,r1*s0,r1*s1)+P,1)+1;
+  let lo=Infinity;for(let k=k0;k<=k1;k++)for(let j=j0;j<=j1;j++){let o=(k*ny+j)*nx+i0;for(let i=i0;i<=i1;i++,o++)if(sd[o]<lo)lo=sd[o];}
+  floor[f]=lo-Math.abs(lo)*1e-6-1e-9;if(lo<s){hot[f]=1;n++;}}
+ if(!n)return RING_NONE;R.lo[iw*R.nr+ir]=floor;if(n===RING_PHI)return RING_ALL;
+ const out=[],f0=hot.indexOf(0);for(let q=1;q<=RING_PHI;q++){const f=(f0+q)%RING_PHI;if(!hot[f])continue;let e=q;while(e<RING_PHI&&hot[(f0+e+1)%RING_PHI])e++;const a=-Math.PI+f*RING_DPHI;out.push(a,a+(e-q+1)*RING_DPHI);q=e;}
+ return Float64Array.from(out);}
 // The body cast into columns along each of a tail's own axes, for telling a point of the tail inside it (fleshDepthAt,
 // restCore): in the tail's mesh space, so a point is read along the same axes at rest and as posed; for each axis a
 // grid over the other two, h apart, over [lo, hi], each column keeping where each part's surface crosses its centre
-// line, and whose. Every part is a closed mesh, and the clothes are layered (a shirt tucked into trousers).
+// line, and whose. Every part is a closed mesh, and the clothes are layered (a shirt tucked into trousers). Also the
+// body's box, half a column wider every way (axesDepth), and whether its parts' numbers fit a 31-bit mask (few).
 function bodyAxes(X,Y,Z,tris,tp,lo,hi,h){const P=[X,Y,Z],A=[0,1,2].map(a=>{const u=(a+1)%3,w=(a+2)%3,nu=Math.max(1,Math.ceil((hi[u]-lo[u])/h)),nw=Math.max(1,Math.ceil((hi[w]-lo[w])/h));return {a,u,w,nu,nw,cols:new Array(nu*nw),sorted:null};});
- for(let f=0,t=0;f<tris.length;f+=3,t++){const i0=tris[f],i1=tris[f+1],i2=tris[f+2];
-  for(const G of A){const {u,w,nu,nw,cols}=G,U=P[u],W=P[w],C=P[G.a],u0=U[i0],u1=U[i1],u2=U[i2],w0=W[i0],w1=W[i1],w2=W[i2],lu=Math.min(u0,u1,u2),hu=Math.max(u0,u1,u2),lw=Math.min(w0,w1,w2),hw=Math.max(w0,w1,w2);
-   if(hu<lo[u]||lu>lo[u]+nu*h||hw<lo[w]||lw>lo[w]+nw*h)continue;const det=(u1-u0)*(w2-w0)-(u2-u0)*(w1-w0);if(Math.abs(det)<1e-14)continue;
-   for(let i=Math.max(0,Math.ceil((lu-lo[u])/h-.5));i<=Math.min(nu-1,Math.floor((hu-lo[u])/h-.5));i++){const uu=lo[u]+(i+.5)*h;
-    for(let k=Math.max(0,Math.ceil((lw-lo[w])/h-.5));k<=Math.min(nw-1,Math.floor((hw-lo[w])/h-.5));k++){const ww=lo[w]+(k+.5)*h,l1=((uu-u0)*(w2-w0)-(u2-u0)*(ww-w0))/det,l2=((u1-u0)*(ww-w0)-(uu-u0)*(w1-w0))/det;if(l1<0||l2<0||l1+l2>1)continue;
+ for(const G of A){const {u,w,nu,nw,cols}=G,U=P[u],W=P[w],C=P[G.a],ul=lo[u],wl=lo[w],uh=lo[u]+nu*h,wh=lo[w]+nw*h;
+  for(let f=0,t=0;f<tris.length;f+=3,t++){const i0=tris[f],i1=tris[f+1],i2=tris[f+2],u0=U[i0],u1=U[i1],u2=U[i2],w0=W[i0],w1=W[i1],w2=W[i2],lu=Math.min(u0,u1,u2),hu=Math.max(u0,u1,u2),lw=Math.min(w0,w1,w2),hw=Math.max(w0,w1,w2);
+   if(hu<ul||lu>uh||hw<wl||lw>wh)continue;const det=(u1-u0)*(w2-w0)-(u2-u0)*(w1-w0);if(Math.abs(det)<1e-14)continue;
+   for(let i=Math.max(0,Math.ceil((lu-ul)/h-.5));i<=Math.min(nu-1,Math.floor((hu-ul)/h-.5));i++){const uu=ul+(i+.5)*h;
+    for(let k=Math.max(0,Math.ceil((lw-wl)/h-.5));k<=Math.min(nw-1,Math.floor((hw-wl)/h-.5));k++){const ww=wl+(k+.5)*h,l1=((uu-u0)*(w2-w0)-(u2-u0)*(ww-w0))/det,l2=((u1-u0)*(ww-w0)-(uu-u0)*(w1-w0))/det;if(l1<0||l2<0||l1+l2>1)continue;
      (cols[k*nu+i]??=[]).push(C[i0]+l1*(C[i1]-C[i0])+l2*(C[i2]-C[i0]),tp[t]);}}}}
- return {lo,h,A};}
+ let top=0;for(let t=0;t<tp.length;t++)if(tp[t]>top)top=tp[t];
+ const box=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];for(let f=0;f<tris.length;f++){const i=tris[f];for(let a=0;a<3;a++){const v=P[a][i];if(v<box[a])box[a]=v;if(v>box[3+a])box[3+a]=v;}}
+ const e=h/2+1e-7;for(let a=0;a<3;a++){box[a]-=e;box[3+a]+=e;}
+ return {lo,h,A,few:top<31,box};}
 // How deep a point lies inside the body (bodyAxes): a part holds it where two of its three lines through the point
 // (its column on each axis) say so, by an odd number of the part's crossings past it on that line (a column's centre
 // stands in for the point across its width); how deep, by the nearest crossing of that part on any of the three, as
 // the distance from the point to it (each a point of the part's surface: the depth is no more); the deepest part held
-// in. -1 where none holds it. A column's crossings are sorted, part by part, on its first question.
+// in. -1 where none holds it. A column's crossings are sorted, part by part, on its first question (axesDepthAll).
+// The same depth, to the bit, read from each column's crossings as cast, unsorted (the planner asks it of 48 points of
+// the tail at each of its 775 bends at every sample, most of them outside the body): which parts hold the point first,
+// each line's parts with an odd number of crossings past it as bits, and the distances only for the parts two lines
+// hold, each line's nearest crossing of the part taken over all of them (the least past the point and the least at or
+// before it, as the sorted search finds them). Past the body's box by more than half a column every way (box) no
+// part holds it: on that coordinate no crossing lies past it on its own line and no other line meets the body, or
+// every crossing lies past it on its own line and again no other line meets the body, one line at the most. Bodies
+// of more than 31 parts (the mammals have 7 to 16) are read part by part.
+const AX_L=[null,null,null],AX_C=new Float64Array(3),AX_F=new Float64Array(3),AX_M=new Int32Array(3);
+function axesDepth(B,x,y,z){const v=axesDepthOdd(B,x,y,z);if(TAIL_TABLE.check){TAIL_TABLE.depths++;if(!Object.is(v,axesDepthAll(B,x,y,z)))TAIL_TABLE.depthsParted++;}return v;}
+function axesDepthOdd(B,x,y,z){if(!B.few)return axesDepthAll(B,x,y,z);const h=B.h,lo=B.lo,A=B.A,bb=B.box;if(x<bb[0]||y<bb[1]||z<bb[2]||x>bb[3]||y>bb[4]||z>bb[5])return -1;
+ for(let g=0;g<3;g++){const G=A[g],{a:ga,u,w,nu,nw,cols}=G,qu=u===0?x:u===1?y:z,qw=w===0?x:w===1?y:z,i=Math.floor((qu-lo[u])/h),k=Math.floor((qw-lo[w])/h);AX_L[g]=null;AX_M[g]=0;
+  if(i<0||k<0||i>=nu||k>=nw)continue;const L=cols[k*nu+i];if(!L)continue;const c=ga===0?x:ga===1?y:z,du=qu-(lo[u]+(i+.5)*h),dw=qw-(lo[w]+(k+.5)*h);let m=0;
+  for(let e=0;e<L.length;e+=2)if(L[e]>c)m^=1<<L[e+1];AX_L[g]=L;AX_C[g]=c;AX_F[g]=du*du+dw*dw;AX_M[g]=m;}
+ const m0=AX_M[0],m1=AX_M[1],m2=AX_M[2],hold=(m0&m1)|(m0&m2)|(m1&m2);if(!hold)return -1;let best=-1;
+ for(let p=0;p<31;p++){if(!((hold>>>p)&1))continue;let D=Infinity;
+  for(let g=0;g<3;g++){const L=AX_L[g];if(!L)continue;const c=AX_C[g];let up=Infinity,dn=Infinity,has=false;
+   for(let e=0;e<L.length;e+=2){if(L[e+1]!==p)continue;has=true;const Y=L[e];if(Y>c){if(Y-c<up)up=Y-c;}else if(c-Y<dn)dn=c-Y;}
+   if(!has)continue;const nd=Math.min(up,dn),dd=Math.sqrt(AX_F[g]+nd*nd);if(dd<D)D=dd;}
+  if(D>best)best=D;}
+ return best;}
 const AX_V=new Uint8Array(256),AX_D=new Float64Array(256).fill(NaN),AX_T=[];
-function axesDepth(B,x,y,z){const q=[x,y,z],h=B.h,lo=B.lo;AX_T.length=0;
+function axesDepthAll(B,x,y,z){const q=[x,y,z],h=B.h,lo=B.lo;AX_T.length=0;
  for(const G of B.A){const {u,w,nu,nw,cols}=G,i=Math.floor((q[u]-lo[u])/h),k=Math.floor((q[w]-lo[w])/h);if(i<0||k<0||i>=nu||k>=nw)continue;const o=k*nu+i,L=cols[o];if(!L)continue;
   const S=(G.sorted??=new Array(nu*nw))[o]??=byPart(L),du=q[u]-(lo[u]+(i+.5)*h),dw=q[w]-(lo[w]+(k+.5)*h),off=du*du+dw*dw,c=q[G.a];
   for(let e=0;e<S.length;e+=2){const p=S[e],Ys=S[e+1];let a=0,b=Ys.length;while(a<b){const mid=(a+b)>>1;if(Ys[mid]>c)b=mid;else a=mid+1;}
@@ -252,10 +325,13 @@ export function createTailBend(worker){
   bends:cands=>cands===TAIL_GRID?(gridBends??=bendAll(cands)):bendAll(cands),
   // Each grid bend's eight slices (its fitted points in eighths by reach), each a sphere about the tail's pivot (x, y,
   // z, radius; -1 for an empty slice), for fleshDepth: tighter about a plume than one sphere about it all.
-  slices:()=>gridSlices??=tails.map((t,j)=>{const B=(gridBends??=bendAll(TAIL_GRID))[j],N=t.sample.length,q=new Uint8Array(N);Array.from({length:N},(_,k)=>k).sort((x,y)=>t.reach[t.sample[x]]-t.reach[t.sample[y]]).forEach((k,r)=>{q[k]=Math.min(7,Math.floor(8*r/N));});
+  slices:()=>gridSlices??=tails.map((t,j)=>{const B=(gridBends??=bendAll(TAIL_GRID))[j],N=t.sample.length,q=new Uint8Array(N);Array.from({length:N},(_,k)=>k).sort((x,y)=>t.reach[t.sample[x]]-t.reach[t.sample[y]]).forEach((k,r)=>{q[k]=Math.min(7,Math.floor(8*r/N));});t.eighth=q;
    const out=new Float32Array(32*B.length),c3=new Float64Array(32),cnt=new Uint16Array(8);B.forEach((pts,c)=>{c3.fill(0);cnt.fill(0);for(let k=0;k<N;k++){const s=q[k];c3[4*s]+=pts[3*k];c3[4*s+1]+=pts[3*k+1];c3[4*s+2]+=pts[3*k+2];cnt[s]++;}
     for(let s=0;s<8;s++)if(cnt[s]){c3[4*s]/=cnt[s];c3[4*s+1]/=cnt[s];c3[4*s+2]/=cnt[s];}for(let k=0;k<N;k++){const s=q[k],d=Math.hypot(pts[3*k]-c3[4*s],pts[3*k+1]-c3[4*s+1],pts[3*k+2]-c3[4*s+2]);if(d>c3[4*s+3])c3[4*s+3]=d;}
     for(let s=0;s<8;s++)out.set(cnt[s]?[c3[4*s]-t.pivot.x,c3[4*s+1]-t.pivot.y,c3[4*s+2]-t.pivot.z,c3[4*s+3]]:[0,0,0,-1],32*c+4*s);});return out;}),
+  // Each tail's fitted points in the eighths slices() takes them in (their places in sample, in order), for the
+  // planner's table of the floor and the obstacle.
+  eighths(){this.slices();return tails.map(t=>t.eighths??=Array.from({length:8},(_,s)=>Uint32Array.from(t.sample.keys()).filter(k=>t.eighth[k]===s)));},
   reach:()=>tails.map(t=>({pivot:t.pivot.clone(),len:t.len,soft:t.soft})),
   // How deep each of each tail's core points, unbent, lies inside the body at rest, its bind pose (0 outside), read as
   // fleshDepthAt reads it as posed (bodyAxes in the tail's mesh space): what the tail grows out of (the rabbit's and the
@@ -313,20 +389,54 @@ export function createTailBend(worker){
      for(let q=0;q<t.core.length;q++){const k=t.core[q];let x,y,z;if(G0){x=G0[3*k];y=G0[3*k+1];z=G0[3*k+2];}else{bent(t,t.sample[k],pitch,yaw,v);x=v.x;y=v.y;z=v.z;}
       const d=axesDepth(occ,x,y,z)-RC[q]-occ.h;if(d>0&&d>m)m=d;}}
     if(m/sc>M)M=m/sc;});return M;},
+  // The planner's row of the body at a sample (planTail's DA): fleshDepth at every grid bend, plus mg, into da, read
+  // only where an entry can matter. Every entry at or below -NEAR plans alike, and mg is at most GAP, so a body point
+  // that lies at a bend more than cut (the planner's NEAR + GAP) further out of the tail than its own allowance (its
+  // gap, or what it lies in at rest) cannot lift that entry to where it counts. Each point is turned back by each yaw
+  // as back() turns it; the pitch then turns it about the tail's own z through the pivot, keeping its height and its
+  // radius there, so its ring (tailRings) shows the pitches that can take it into a cell less than s deep, and only
+  // those are read, as back() reads them; nor one whose cell's floor shows it cannot rise past its bend's deepest read
+  // so far. The core points are read as fleshDepthAt reads them, a bend's 48 passed over at once where their box lies
+  // past the body's (axesDepth reads -1 there). So wherever the row can matter it is fleshDepth's, to the bit, and
+  // elsewhere it is no more than -NEAR, as fleshDepth's is (TAIL_TABLE.check reads both). A bend fleshDepth has kept
+  // already is read from its memo, and one this reads in full is kept there (returned as kept). Read at every bend in
+  // full, the skunk's climb read 1,559 points a bend at each sample, 160 of which could matter.
+  fleshTable(prep,mg,da,cut){const SL=this.slices(),TB=TURNS??=turnTables(),nc=TAIL_GRID.length,memo=prep.memo??=new Float32Array(nc).fill(NaN),M=new Float64Array(nc).fill(-Infinity);
+   tails.forEach((t,j)=>{const p=t.pivot,bx=t.box,{cen,groups,coarse,pts,sc,occ}=prep[j],sl=SL[j],wide=.07*sc,mj=new Float64Array(nc).fill(-Infinity),near=new Uint8Array(groups*nc),seen=new Uint8Array(groups);
+    for(let c=0;c<nc;c++){if(memo[c]===memo[c])continue;for(let q=0;q<groups;q++){const gx=cen[4*q],gy=cen[4*q+1],gz=cen[4*q+2],gr=cen[4*q+3];for(let s=0;s<8;s++){const o=32*c+4*s,R=sl[o+3];if(R<0)continue;const ex=sl[o]-gx,ey=sl[o+1]-gy,ez=sl[o+2]-gz,rr=R+gr+wide;if(ex*ex+ey*ey+ez*ez<rr*rr){near[q*nc+c]=1;seen[q]=1;break;}}}}
+    let need=-Infinity;for(const A of [coarse,pts])for(let k=0;k<A.length;k+=6)if(seen[A[k+5]]&&A[k+3]>need)need=A[k+3];need+=(cut+1e-6)*sc;
+    let R=t.rings;if(need>-Infinity&&!(R&&R.s>=need))R=t.rings=tailRings(t,need*(1+1e-6)+1e-9);
+    const lim=R?R.rmax*(1+1e-6)+1e-6:0,zlo=bx[2]-FAR,zhi=bx[5]+FAR;
+    for(const A of [coarse,pts])for(let k=0;k<A.length;k+=6){const q=A[k+5];if(!seen[q])continue;const nq=q*nc,l=Math.round(A[k+4]*255),o=l*112,ax=A[k],ay=A[k+1],az=A[k+2],g=A[k+3],step=10*DEG*l/255;
+     for(let ib=0;ib<25;ib++){const cy=TB[o+62+2*ib],sy=TB[o+63+2*ib],x1=cy*ax-sy*az,z1=sy*ax+cy*az,y1=ay,Z=p.z+z1;if(Z<zlo||Z>zhi)continue;
+      const r=Math.sqrt(x1*x1+y1*y1);if(r>lim)continue;let runs,floor=null;if(l===0)runs=RING_ALL;else{const iw=Math.min(R.nw-1,Math.max(0,Math.floor((z1-R.w0)/R.d))),ir=Math.min(R.nr-1,Math.floor(r/R.d)),at=iw*R.nr+ir;runs=R.runs[at]??=ringRuns(t,R,iw,ir);floor=R.lo[at];}
+      if(!runs.length)continue;let pick=0;const f0=floor?Math.atan2(y1,x1):0,fs=step/RING_DPHI,fb=(f0+Math.PI)/RING_DPHI+15*fs;
+      if(runs===RING_ALL)pick=0x7fffffff;else{const cyc=2*Math.PI/step;for(let u=0;u<runs.length;u+=2){const A0=(f0-runs[u+1])/step+15,B0=(f0-runs[u])/step+15;for(let w=Math.ceil((-1-B0)/cyc),wn=Math.floor((31-A0)/cyc);w<=wn;w++){const lo=Math.max(0,Math.ceil(A0+cyc*w-1e-6)),hi=Math.min(30,Math.floor(B0+cyc*w+1e-6));for(let a=lo;a<=hi;a++)pick|=1<<a;}}}
+      while(pick){const bit=pick&-pick,a=31-Math.clz32(bit);pick^=bit;const c=a*25+ib;if(!near[nq+c])continue;
+       if(floor&&mj[c]>-Infinity){let f=Math.floor(fb-a*fs);if(f<0)f+=RING_PHI;else if(f>=RING_PHI)f-=RING_PHI;if(g-floor[f]+1e-9<=mj[c])continue;}
+       const cz=TB[o+2*a],sz=TB[o+2*a+1],X=p.x+cz*x1+sz*y1,Y=p.y-sz*x1+cz*y1;
+       if(X<bx[0]-FAR||X>bx[3]+FAR||Y<bx[1]-FAR||Y>bx[4]+FAR||Z<bx[2]-FAR||Z>bx[5]+FAR)continue;const e=g-volumeAt(t.vol,X,Y,Z);if(e>mj[c])mj[c]=e;}}}
+    if(occ){const RC=this.restCore()[j],GB=(gridBends??=bendAll(TAIL_GRID))[j],CB=t.coreBox??=coreBoxes(t,GB),bb=occ.box;for(let c=0;c<nc;c++){if(memo[c]===memo[c]||CB[6*c+3]<bb[0]||CB[6*c+4]<bb[1]||CB[6*c+5]<bb[2]||CB[6*c]>bb[3]||CB[6*c+1]>bb[4]||CB[6*c+2]>bb[5])continue;const G0=GB[c];let m=mj[c];
+     for(let q=0;q<t.core.length;q++){const k=t.core[q],x=G0[3*k],y=G0[3*k+1],z=G0[3*k+2];if(!TAIL_TABLE.check&&(x<bb[0]||y<bb[1]||z<bb[2]||x>bb[3]||y>bb[4]||z>bb[5]))continue;const d=axesDepth(occ,x,y,z)-RC[q]-occ.h;if(d>0&&d>m)m=d;}mj[c]=m;}}
+    for(let c=0;c<nc;c++)if(mj[c]/sc>M[c])M[c]=mj[c]/sc;});
+   const kept=new Uint8Array(nc);for(let c=0;c<nc;c++){if(memo[c]===memo[c]){da[c]=memo[c]+mg;continue;}da[c]=M[c]+mg;if(M[c]>-cut){memo[c]=M[c];kept[c]=1;}}return kept;},
   // The farthest squash would press any fitted point of a tail out of a box (spineWalk, pressDepth; a point under the
   // floor lifted onto it first, as squash lifts it), as the bend (pitch, yaw in degrees; c its place on TAIL_GRID, or
   // -1) puts it under kept frames: a wall's thickness and more for a point through it; negative, how far before a face
   // the nearest point lies; -Infinity where no point lies within any box's other extents. Tail `only` alone if given.
   // For the planner and the report, with depthAt and into, which read a point only inside a box: the skunk's plume
   // through the window's sill wall read clear past it.
-  through(boxes,frame,pitch,yaw,c=-1,only=-1){let m=-Infinity;if(!boxes.length)return m;
+  through(boxes,frame,pitch,yaw,c=-1,only=-1,cut=-Infinity){let m=-Infinity;if(!boxes.length)return m;
    for(let j=0;j<tails.length;j++){if(only>=0&&j!==only)continue;const t=tails[j],N=t.sample.length,E=frame[j].elements;let pts=c>=0?(gridBends??=bendAll(TAIL_GRID))[j][c]:null,C0;
     if(pts)C0=((gridCentres??=tails.map(()=>[]))[j][c]??=centresOf(t.sband,t.nb,pts,N));
     else{pts=t.thP??=new Float32Array(3*N);for(let k=0;k<N;k++){bent(t,t.sample[k],pitch*DEG,yaw*DEG,v);pts[3*k]=v.x;pts[3*k+1]=v.y;pts[3*k+2]=v.z;}C0=centresOf(t.sband,t.nb,pts,N,t.thC0??=new Float32Array(3*t.nb));}
     const C=t.thC??=new Float32Array(3*t.nb),st=t.thS??=new Int8Array(t.nb),p=t.pivot;
     for(let s=0;s<t.nb;s++){const x=C0[3*s],y=C0[3*s+1],z=C0[3*s+2];if(x!==x){C[3*s]=NaN;continue;}C[3*s]=E[0]*x+E[4]*y+E[8]*z+E[12];C[3*s+1]=E[1]*x+E[5]*y+E[9]*z+E[13];C[3*s+2]=E[2]*x+E[6]*y+E[10]*z+E[14];}
     const px=E[0]*p.x+E[4]*p.y+E[8]*p.z+E[12],py=E[1]*p.x+E[5]*p.y+E[9]*p.z+E[13],pz=E[2]*p.x+E[6]*p.y+E[10]*p.z+E[14];
+    const BR=cut>-Infinity&&c>=0?((t.bandR??=[])[c]??=bandRadii(t,C0,pts)):null,BI=BR&&(t.bandIdx??=Array.from({length:t.nb},(_,s)=>Uint32Array.from(t.sband.keys()).filter(k=>t.sband[k]===s))),op=BR?opNorm(E):0;
     for(const b of boxes){spineWalk(b,px,py,pz,C,t.nb,st);
+     if(BR){for(let s=0;s<t.nb;s++){const ks=BI[s];if(!ks.length||!bandReach(b,st[s],C,s,BR[s]*op+1e-6,cut))continue;
+      for(const k of ks){const x=pts[3*k],y=pts[3*k+1],z=pts[3*k+2],d=pressDepth(b,st,C,t.sband[k],px,py,E[0]*x+E[4]*y+E[8]*z+E[12],Math.max(0,E[1]*x+E[5]*y+E[9]*z+E[13]),E[2]*x+E[6]*y+E[10]*z+E[14]);if(d>m)m=d;}}continue;}
      for(let k=0;k<N;k++){const x=pts[3*k],y=pts[3*k+1],z=pts[3*k+2],d=pressDepth(b,st,C,t.sband[k],px,py,E[0]*x+E[4]*y+E[8]*z+E[12],Math.max(0,E[1]*x+E[5]*y+E[9]*z+E[13]),E[2]*x+E[6]*y+E[10]*z+E[14]);if(d>m)m=d;}}}
    return m;},
   // The tail is flexible: every point of it in the floor is pressed onto it, and every point an obstacle's box holds
@@ -558,15 +668,27 @@ export function createClearanceFit(duration,{step=.02}={}){
    const FC=times.map((_,k)=>{st=S[k].st;const c0=ch.tail[k];let mo=-Infinity;tails.world(c0[0]*DEG,c0[1]*DEG,(v,soft)=>{const e=depthAt(v.x,v.y,v.z,!soft)+margin;if(e>mo)mo=e;},S[k].F);mo=Math.max(mo,tails.through(obstacles,S[k].F,c0[0],c0[1])+margin);
     const mf=S[k].flesh?tails.fleshDepth(S[k].flesh,c0[0]*DEG,c0[1]*DEG,gridAt(c0[0],c0[1])):-Infinity;return [mo>0?GAP:Math.min(GAP,-mo),mf>0?GAP:Math.min(GAP,-mf)];});
    // each bend's depth at each sample: the deepest of its points in the floor or the obstacle (depthAt, inside a
-   // box), or past where its way out went into or through a box (through: what squash presses back)
-   const D=times.map((_,k)=>{st=S[k].st;const F=S[k].F,d=new Float32Array(m).fill(-Infinity),GK=FC[k][0];
+   // box), or past where its way out went into or through a box (through: what squash presses back). A depth counts
+   // only above -NEAR (as that much, and as near), so a row is read only where it can come up to that: an eighth of a
+   // bend's points (slices) whose sphere lies more than that much over the floor and outside every box, as the least
+   // face distance there can rise by no more than its radius, is not read, nor a band whose press through() shows can
+   // reach no further (its cut); full, every point (TAIL_TABLE.check).
+   const SL=tails.slices(),EI=tails.eighths(),floorRow=(k,full)=>{st=S[k].st;const F=S[k].F,d=new Float32Array(m).fill(-Infinity),GK=FC[k][0];
     const free=reach.every((r,j)=>{const E=F[j].elements,sc=Math.max(Math.hypot(E[0],E[1],E[2]),Math.hypot(E[4],E[5],E[6]),Math.hypot(E[8],E[9],E[10])),P=r.pivot.clone().applyMatrix4(F[j]),R=r.len*sc+margin+GAP+.01;if(P.y<R)return false;
      return obstacles.every(b=>Math.hypot(Math.max(b.min[0]-P.x,0,P.x-b.max[0]),Math.max(b.min[1]-P.y,0,P.y-b.max[1]),Math.max(b.min[2]-P.z,0,P.z-b.max[2]))>R);});
-    if(!free)for(let j=0;j<reach.length;j++){const E=F[j].elements,soft=reach[j].soft,sc=Math.max(Math.hypot(E[0],E[1],E[2]),Math.hypot(E[4],E[5],E[6]),Math.hypot(E[8],E[9],E[10]));for(let c=0;c<m;c++){const pts=cache[j][c],N3=pts.length-4;let mx=d[c];
+    if(!free)for(let j=0;j<reach.length;j++){const E=F[j].elements,soft=reach[j].soft,sc=Math.max(Math.hypot(E[0],E[1],E[2]),Math.hypot(E[4],E[5],E[6]),Math.hypot(E[8],E[9],E[10])),P=reach[j].pivot,sl=SL[j],ei=EI[j],op=opNorm(E);for(let c=0;c<m;c++){const pts=cache[j][c],N3=pts.length-4;let mx=d[c];
      {const x=pts[N3],y=pts[N3+1],z=pts[N3+2],R=pts[N3+3]*sc+margin+GAP+NEAR,X=E[0]*x+E[4]*y+E[8]*z+E[12],Y=E[1]*x+E[5]*y+E[9]*z+E[13],Z=E[2]*x+E[6]*y+E[10]*z+E[14];
       if(Y>R&&obstacles.every(o=>Math.hypot(Math.max(o.min[0]-X,0,X-o.max[0]),Math.max(o.min[1]-Y,0,Y-o.max[1]),Math.max(o.min[2]-Z,0,Z-o.max[2]))>R))continue;}
-     for(let q=0;q<N3;q+=3){const x=pts[q],y=pts[q+1],z=pts[q+2];const dd=depthAt(E[0]*x+E[4]*y+E[8]*z+E[12],E[1]*x+E[5]*y+E[9]*z+E[13],E[2]*x+E[6]*y+E[10]*z+E[14],!soft[q/3])+margin+GK;if(dd>mx)mx=dd;}{const th=tails.through(obstacles,F,G[c][0],G[c][1],c,j)+margin+GK;if(th>mx)mx=th;}d[c]=mx;}}
-    const da=DA[k]=new Float32Array(m).fill(-Infinity);if(S[k].flesh){const mg=Math.min(GAP,Math.max(0,-tails.fleshDepth(S[k].flesh,0,0,REST)),FC[k][1]);for(let c=0;c<m;c++)da[c]=tails.fleshDepth(S[k].flesh,G[c][0]*DEG,G[c][1]*DEG,c)+mg;DM[k]=mg;}
+     for(let s=0;s<8;s++){const o=32*c+4*s,R=sl[o+3];if(R<0)continue;
+      if(!full){const x=sl[o]+P.x,y=sl[o+1]+P.y,z=sl[o+2]+P.z,X=E[0]*x+E[4]*y+E[8]*z+E[12],Y=E[1]*x+E[5]*y+E[9]*z+E[13],Z=E[2]*x+E[6]*y+E[10]*z+E[14],r=(R+1e-6)*op;
+       let ub=r-Y;for(const b of obstacles){const f=Math.min(X-b.min[0],b.max[0]-X,Y-b.min[1],b.max[1]-Y,Z-b.min[2],b.max[2]-Z)+r;if(f>ub)ub=f;}if(ub+margin+GK<=-NEAR-1e-9)continue;}
+      for(const i of ei[s]){const q=3*i,x=pts[q],y=pts[q+1],z=pts[q+2];const dd=depthAt(E[0]*x+E[4]*y+E[8]*z+E[12],E[1]*x+E[5]*y+E[9]*z+E[13],E[2]*x+E[6]*y+E[10]*z+E[14],!soft[i])+margin+GK;if(dd>mx)mx=dd;}}
+     {const th=tails.through(obstacles,F,G[c][0],G[c][1],c,j,full?-Infinity:-NEAR-margin-GK-1e-9)+margin+GK;if(th>mx)mx=th;}d[c]=mx;}}
+    return d;};
+   // and the body's (fleshTable); with TAIL_TABLE.check each row is read in full as well and the two compared
+   const D=times.map((_,k)=>{const d=floorRow(k,false);if(TAIL_TABLE.check)tableCheck(d,floorRow(k,true),NEAR);
+    const da=DA[k]=new Float32Array(m).fill(-Infinity);if(S[k].flesh){const mg=Math.min(GAP,Math.max(0,-tails.fleshDepth(S[k].flesh,0,0,REST)),FC[k][1]);const kept=tails.fleshTable(S[k].flesh,mg,da,NEAR+GAP);DM[k]=mg;
+     if(TAIL_TABLE.check){const memo=S[k].flesh.memo,full=new Float32Array(m);for(let c=0;c<m;c++)full[c]=(memo[c]===memo[c]&&!kept[c]?memo[c]:tails.fleshDepthAt(S[k].flesh,G[c][0]*DEG,G[c][1]*DEG,c))+mg;tableCheck(da,full,NEAR);}}
     return d;});
    const DEPTH=2e4,DSQ=.02,DRIFT=.05,reachStep=TAIL_STEP/10,cost=new Float64Array(m),prev=new Float64Array(m),from=times.map(()=>new Int16Array(m));
    const W=10,END=2000,body=x=>x>0?x*(1+x/DSQ):0,swing=c=>Math.abs(G[c][0])+Math.abs(G[c][1]),node=(k,c)=>{const d=D[k][c],a=DA[k][c];return DEPTH*((d>0?d:0)+body(a)+(W-1)*body(a-DM[k]))+DRIFT*swing(c);};
