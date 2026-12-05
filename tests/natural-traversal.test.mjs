@@ -70,16 +70,20 @@ const FLESH={'window/skunk':1.1,'window/bull':1.3,'window/sheep':2.2,'window/pig
  'low-wall/bull':.7,'low-wall/donkey':.6,'low-wall/sheep':.9,'low-wall/pig-foreman':.9,'low-wall/rabbit':.9,'wall/donkey':1.4,
  'wall/sheep':1.2,'wall/rabbit':1.1};
 // How far the press (traversal-fit.js, squash) may change, in a millisecond, where it puts a point of the tail against
-// its bend alone, in cm: 1 unless named. The skunk's plume comes home to a rest that lies in the wall at the window's
-// and the low wall's ends, in their last 45 and 60 ms. At the window's, six points leaving the lintel by its far face,
-// 0.8 to 2.3 cm above its bottom, are each let go at once (0.82 to 2.29, 5.485 to 5.490 s); at the low wall's, a point
-// in the wall's far half, 7.9 cm from R, goes out along the line from it 2.9 times as far as its bend moves it (1.78 at
-// 2.388 s). Of the window's 59 milliseconds over 1 cm (the plume pressed flat under the body after the roll, up to
-// 1.33 at 2.845 s) and the low wall's 11, refined to 10 µs only the six releases keep over 0.1 cm: the rest is steep,
-// not a jump (round 4 of the review). Round 3's press (a point inside a box to its nearest face, or with its band to
-// the face the band's way went in by) reads 13.02 at the window's end and 15.52 at the low wall's, make-final8.mjs's
-// 20.22 in the window's sill corner
-const POPS={'window/skunk':2.3,'low-wall/skunk':1.8};
+// its bend alone, in cm: 1 but over the spans named ([from, to, the cap], in s). The skunk's plume comes home to a rest
+// that lies in the wall at the window's and the low wall's ends, in their last 45 and 60 ms. At the window's, six
+// points leaving the lintel by its far face, 0.8 to 2.3 cm above its bottom, are each let go at once (0.82 to 2.29,
+// 5.485 to 5.490 s), and the press is steep from 5.466 s (2.02); at the low wall's, points in the wall's far half go
+// out along the line from R 2.5 to 2.9 times as far as their bend moves them (1.78 at 2.388 s, a point 8.9 cm from R;
+// one 7.9 cm from R, 1.76 at 2.390). In the window's roll, where the plume lies pressed flat under the body, the press
+// is steep too (1.33 at 2.846 s). Elsewhere the window reads at most 0.54 and the low wall 0.83, so one cap over a
+// whole crossing would pass a jump of up to 2.3 cm anywhere in the window and 1.8 on the low wall's landing, where
+// round 3's press read 4.93 (the follow-ups' review, round 1). Of the window's 59 milliseconds over 1 cm and the low
+// wall's 11, refined to 10 µs only the six releases keep over 0.1 cm: the rest is steep, not a jump (round 4 of the
+// review). Round 3's press (a point inside a box to its nearest face, or with its band to the face the band's way went
+// in by) reads 13.02 at the window's end and 15.52 at the low wall's, make-final8.mjs's 20.22 in the window's sill
+// corner
+const POPS={'window/skunk':[[2.5,3.5,1.4],[5.43,6,2.3]],'low-wall/skunk':[[2.34,3,1.8]]};
 // How far a point of the tail pressed flat against the floor or the obstacle lies from its rest at either end of a
 // crossing, in cm, which the battle stance takes back in one frame: 0.5 unless named. The skunk's battle stance rests
 // its plume in the wall (the window's lintel, the low wall, the climb's wall), and the press holds the plume out of it
@@ -1092,22 +1096,24 @@ for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, e
     const off=H.length===G.length?Math.max(...H.map((p,q)=>Math.hypot(p[0]-G[q][0],p[1]-G[q][1]))):Infinity;
     assert.ok(came.length>0&&Math.abs((x.landing??-1)-want[k])<1e-12&&off<1e-9,`window: at ${T[i0+k].toFixed(3)} s the last step's foot is taken in at ${x.landing?.toFixed(3)} (${want[k].toFixed(3)}), its outline ${off.toExponential(1)} m from the standing foot's and the tail's points with the arriving foot's drawn in, as this sample has them`);}}
   // On the low wall the planted elbows bend out to the sides (wall-vault.js, FLARE), and the arms keep off the wall.
-  // Every 10 ms from the reach (0.40 s, where the elbows' bend is first keyed), to the right hand's lift-off (0.92, 60 ms
-  // after its release) for the right arm and to the legs up and out (1.10, the left elbow back to the dip's, its hand
-  // still down) for the left, each elbow's bend side (the elbow off the line from the shoulder to the wrist: a
-  // direction, which the wall below and the physics check above box in; how high the elbow rides comes mostly from the
-  // fold the trunk's crouch asks) points out from the body's middle more than up, by at least 0.25. Bent back in the
-  // chest's frame, as for the push, every mammal's elbows pointed up over the shoulders while the hands were down (up
-  // less out at most 0.12 to 0.46, the horse to the pig director, both right arms at 0.84 s), and the arms seemed to turn
-  // over backwards before the push; flared, at most -0.38 to -0.35 (the pig director's left at 1.10 s the most). The
-  // threshold sits between the two. Bent down instead, the forearms crossed the wall's near edge: so every 5 ms from
-  // 0.60 to 1.20 s every point of the arms (the forearm-and-hand meshes, the shirt's points on arm bones) stays at least
-  // 1 cm (the physics check's contact distance) outside the wall's box, but a hand's own points above the top less 2 cm
-  // while it is down and for its 60 ms of lift-off (the right hand is within 0.2 cm of the top 5 ms after letting go).
-  // Out and down, (0, -.2, 1), puts the forearms 0.5 to 5.6 cm into it; out and a little up, (0, .2, 1), up to 0.65 cm; a
-  // right hand dragged over the top after its lift-off, 0.2 to 1.8 cm; the fix keeps 1.98 cm at least (the rabbit's right
-  // forearm at 0.690 s). Neither guards the physics check: the pig director's reads clean only for the chest's up 0.5 to
-  // 0.65 (wall-vault.js), and 0.7 passes both.
+  // Every 10 ms from the reach (0.40 s, where the elbows' bend is first keyed), to the right hand's lift-off (0.92,
+  // 60 ms after its release) for the right arm and to the legs up and out (1.10, the left elbow back to the dip's, its
+  // hand still down) for the left, each elbow's bend side (the elbow off the line from the shoulder to the wrist: a
+  // direction, which the wall below and the physics check above box in; how high the elbow rides comes from the fold
+  // the trunk's crouch asks and from this direction both: with the same trunk 9.0 to 11.2 cm flared, 12.2 to 17.7 bent
+  // back) points out from the body's middle more than up, by at least 0.25. Bent back in the chest's frame, as for the
+  // push, every mammal's elbows pointed up over the shoulders while the hands were down (up less out at most 0.12 to
+  // 0.46, the horse to the pig director, both right arms at 0.84 s), and the arms seemed to turn over backwards before
+  // the push; flared, at most -0.38 to -0.35 (the pig director's left at 1.10 s the most). The threshold sits between
+  // the two. Bent down instead, the forearms crossed the wall's near edge: so every 5 ms from 0.60 to 1.20 s every
+  // point of the arms (the forearm-and-hand meshes, the shirt's points on arm bones) stays at least 1 cm (the physics
+  // check's contact distance) outside the wall's box, but a hand's own points above the top less 2 cm while it is down
+  // and for its 60 ms of lift-off (5 ms after letting go each right hand is within 0.5 cm of the top, the pig
+  // director's dipping into it after, and each is 1 cm off by 0.92 s). Out and down, (0, -.2, 1), puts the forearms 0.5
+  // to 5.6 cm into it; out and a little up, (0, .2, 1), up to 0.65 cm; a right hand dragged over the top after its
+  // lift-off, 0.2 to 1.8 cm; the fix keeps 1.98 cm at least (the rabbit's right forearm at 0.690 s). Neither guards the
+  // physics check: the pig director's reads clean only for the chest's up 0.5 to 0.65 (wall-vault.js), and 0.7 passes
+  // both.
   if(kind==='low-wall'){const D=motion.duration,P=n=>bones[n].getWorldPosition(new T.Vector3());let worst={v:-Infinity};
    for(let k=0;k<=70;k++){const t=.40+k/100;motion.apply(t/D);
     for(const s of [-1,1]){if(t>(s>0?.92:1.10)+1e-9)continue;const sh=P('upperArm'+s),ax=P('hand'+s).sub(sh).normalize(),side=P('forearm'+s).sub(sh);side.addScaledVector(ax,-side.dot(ax)).normalize();
@@ -1167,7 +1173,7 @@ for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, e
     for(const q of m.worker.parts.filter(q=>!/tail/.test(q.name))){const qt=tris(q),qAll=verts(q,1),qv=verts(q,4);
      pairs.push({what:`the ${tl.name} in the ${q.name}`,P:tv,T:qt,B:qAll,ex:grown(tv,qAll,qt)},{what:`the ${q.name} in the ${tl.name}`,P:qv,T:tt,B:tAll,ex:grown(qv,tAll,tt),skip:rootTri});}}
    const boxes=kind==='window'?edgeBoxes(WINDOW.edge,WINDOW.half,[[0,WINDOW.sill],[WINDOW.top,2]]):kind==='low-wall'?edgeBoxes(LOW_WALL.edge,LOW_WALL.half,[[0,LOW_WALL.top]]):edgeBoxes(WALL.edge,WALL.half,[[0,WALL.top]]);
-   let worst={d:0},under={d:0},inObs={d:0},asked=0,span={n:0},pops={n:0,d:0};const tailTris=tails.map(([tl])=>[tl.name,tris(tl)]);
+   let worst={d:0},under={d:0},inObs={d:0},asked=0,span={n:0},pops={n:0,d:0,over:-Infinity};const tailTris=tails.map(([tl])=>[tl.name,tris(tl)]);
    for(let k=0;k*.02<=D+1e-9;k++){const t=Math.min(D,k*.02);motion.apply(t/D);pr.update();
     for(const [name,TT] of tailTris)for(const [a,b,c] of TT)for(const o of boxes){const lo=o.min[1]>0?o.min[1]:-Infinity;
      if(Math.min(X[a],X[b],X[c])<=o.min[0]+1e-4&&Math.max(X[a],X[b],X[c])>=o.max[0]-1e-4&&Math.max(Y[a],Y[b],Y[c])<o.max[1]&&Math.min(Y[a],Y[b],Y[c])>lo){if(!span.n)span.t=t;span.n++;span.name=name;}}
@@ -1176,24 +1182,25 @@ for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, e
      for(const o of boxes){if(x<=o.min[0]||x>=o.max[0]||o.min[1]>0&&y<=o.min[1]||y>=o.max[1])continue;const e=Math.min(x-o.min[0],o.max[0]-x,o.max[1]-y,o.min[1]>0?y-o.min[1]:Infinity);if(e>inObs.d)inObs={d:e,t,name:tl.name};}}
     }
    // the press every millisecond, on the tail alone, to the crossing's last part-millisecond: how far it changes where
-   // it puts a point against its bend (the same instant played with it off) since the millisecond before. A jump reads
-   // at its full size, whatever the bend does; a steep but continuous press reads its steepness times the bend's move
-   // in a millisecond, under a centimetre. Read as how much farther a point moves pressed than bent, a jump read short
-   // by up to twice the bend's move (the window's 2.29 cm release as 1.73: round 4 of the review); read every 20 ms, a
-   // jump during a fast bend read as a fraction of it, and one between two samples as nothing (round 3)
+   // it puts a point against its bend (the same instant played with it off) since the millisecond before, against
+   // POPS's cap at that instant. A jump reads at its full size, whatever the bend does; a steep but continuous press
+   // reads its steepness times the bend's move in a millisecond (2.02, 1.78 and 1.33 cm where the skunk's plume is
+   // pressed hardest, under a centimetre elsewhere). Read as how much farther a point moves pressed than bent, a jump
+   // read short by up to twice the bend's move (the window's 2.29 cm release as 1.73: round 4 of the review); read
+   // every 20 ms, a jump during a fast bend read as a fraction of it, and one between two samples as nothing (round 3)
+   const pspan=POPS[`${kind}/${p.id}`]??[],pcapAt=t=>pspan.find(([a,b])=>t>=a&&t<=b)?.[2]??1;
    {const pt=createSurfaceProbe(m.worker,{stride:1,include:q=>/tail/.test(q.name),live:()=>true}),n=3*pt.count,P0=new Float32Array(n),P1=new Float32Array(n),A=new Float32Array(n);
     const K=Math.ceil(D/.001-1e-9);for(let k=0;k<=K;k++){const t=Math.min(D,k*.001);motion.apply(t/D);pt.update();for(let i=0;i<pt.count;i++){A[3*i]=pt.x[i];A[3*i+1]=pt.y[i];A[3*i+2]=pt.z[i];}
      TAIL_PRESS.on=false;motion.apply(t/D);pt.update();TAIL_PRESS.on=true;for(let i=0;i<pt.count;i++){P1[3*i]=A[3*i]-pt.x[i];P1[3*i+1]=A[3*i+1]-pt.y[i];P1[3*i+2]=A[3*i+2]-pt.z[i];}
      if(k){let ex=0;for(let i=0;i<n;i+=3){const e=Math.hypot(P1[i]-P0[i],P1[i+1]-P0[i+1],P1[i+2]-P0[i+2]);if(e>ex)ex=e;}
-      if(ex>.01){pops.n++;if(ex>pops.d){pops.d=ex;pops.t=t;}}}
+      if(ex>.01)pops.n++;const c=pcapAt(t);if(100*ex-c>pops.over){pops.over=100*ex-c;pops.d=ex;pops.t=t;pops.cap=c;}}
      P0.set(P1);}}
    const cap=FLESH[`${kind}/${p.id}`]??.5;assert.ok(asked>0,`${kind}: no point of the body or the tail came within reach of the other`);
    assert.ok(100*worst.d<=cap,`${kind}: ${worst.what} ${(100*worst.d).toFixed(2)} cm deep at ${worst.t?.toFixed(2)} s (${cap} at most)`);
    assert.ok(under.d<=.001,`${kind}: the ${under.name} is ${(100*under.d).toFixed(2)} cm under the floor at ${under.t?.toFixed(2)} s`);
    assert.ok(inObs.d<=.001,`${kind}: the ${inObs.name} is ${(100*inObs.d).toFixed(2)} cm inside the obstacle at ${inObs.t?.toFixed(2)} s`);
    assert.ok(span.n===0,`${kind}: ${span.n} triangles of the ${span.name} reach across the obstacle below its top, the first at ${span.t?.toFixed(2)} s`);
-   const pcap=POPS[`${kind}/${p.id}`]??1;
-   assert.ok(100*pops.d<=pcap,`${kind}: the press changes where it puts a point of the tail against its bend by ${(100*pops.d).toFixed(2)} cm in a millisecond, at ${pops.t?.toFixed(4)} s (${pcap} at most; ${pops.n} milliseconds over 1 cm)`);
+   assert.ok(!(pops.over>0),`${kind}: the press changes where it puts a point of the tail against its bend by ${(100*pops.d).toFixed(2)} cm in a millisecond, at ${pops.t?.toFixed(4)} s (${pops.cap} at most there; ${pops.n} milliseconds over 1 cm)`);
    // a point pressed flat against the obstacle lies on a face of it (along the wall without end, as squash presses)
    const onFace=(o,x,y,z)=>{const e=1e-4,inY=y<o.max[1]+e&&(o.min[1]<=0||y>o.min[1]-e),inX=x>o.min[0]-e&&x<o.max[0]+e;
     return inY&&(Math.abs(x-o.min[0])<e||Math.abs(x-o.max[0])<e)||inX&&(Math.abs(y-o.max[1])<e||o.min[1]>0&&Math.abs(y-o.min[1])<e);};

@@ -53,13 +53,14 @@ export function createWallVault(worker,profile={id:'horse'}){
  // deep (88 to 122 degrees at the most); bent back in the chest, which leans 30 degrees and more over the hands, every
  // arm's elbow rode up 12.2 to 17.7 cm over its shoulder (the bend side 0.70 to 0.86 up, as much as 0.46 more up than
  // out), and the arms seemed to turn over backwards before the push. Flared, the bend side is 0.37 to 0.43 more out
- // than up, and the elbows still ride 9 to 11 cm over the shoulders: folded so deep, an elbow bent any way but down (into
- // the wall) rides up, and the higher the more of the chest's up it takes (6.3 to 8.4 cm with 0.3 of it, 7.4 to 9.4 with
- // 0.4; the pig director's right 11.8 and 12.7). The chest's up keeps the
- // forearms off the wall's near edge (bent out and down, (0, -.2, 1), they went 0.5 to 5.6 cm into it), and the pig
- // director's physics check reads clean for 0.5 to 0.65 of it: twelve readings over the limits at 0.4 (to 13.6 times
- // them, its left forearm on the wall's near face as the body springs), two at 0.7 (11.4 times). The left elbow turns
- // back to the dip's by the legs up and out (1.10 s), for the push.
+ // than up, and the elbows still ride 9 to 11 cm over the shoulders: folded so deep, an elbow bent any way but down
+ // (into the wall) rides up, and for every arm but one the higher the more of the chest's up it takes (6.3 to 8.4 cm
+ // with 0.3 of it, 7.4 to 9.4 with 0.4, 9.0 to 11.2 with 0.6; the pig director's right rides 11.8 and 12.7 cm with 0.3
+ // and 0.4, its sleeve then in the wall, and 9.0 with 0.6). The chest's up keeps the forearms off the wall's near edge
+ // (bent out and down, (0, -.2, 1), they went 0.5 to 5.6 cm into it), and the pig director's physics check reads clean
+ // for 0.5 to 0.65 of it: twelve readings over the limits at 0.4 (to 13.6 times them, its left forearm on the wall's
+ // near face as the body springs), two at 0.7 (11.4 times). The left elbow turns back to the dip's by the legs up and
+ // out (1.10 s), for the push.
  const PUSH=[-1,0,.8],FLARE=[0,.6,1];
  const foot=(x,z,hoof=0,heading=0,lift=0)=>({f:'world',p:[x,ANKLE,z],hoof,heading,lift,plant:true}),stance=(s,dx=0)=>foot(fitB.foot(s,dx)[0],fitB.foot(s)[2]);
  const LIMB={

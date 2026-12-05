@@ -65,21 +65,23 @@ export const TAIL_PRESS={on:true};
 // (the skunk's plume curled round the window box's end, its ring through the sill wall). Pressed point by point through
 // the nearest face, a point through the 16 cm wall was left past it and the plume spanned the wall (the skunk's climb's
 // end, 77 points up to 8.2 cm past its far face), and points flipped between faces from frame to frame (round 2 of the
-// review). This press puts a point inside a box on a face it may go out by at up to 1.41 times its distance to the
-// nearest of them, the least a press with no jump there can (round 4 of the review). It breaks in four places. Where a
-// point crosses the far face, which it reaches only through the wall: on the face a point within a wall's thickness of
-// the top or the bottom goes along it to them, one between straight across to the near face; past the face a point
-// stays, or goes back to the near face behind a band's way in, up to 22.5 cm from where it went on the face (the
-// skunk's plume leaving the window's lintel by its far face in the window's last 10 ms: six points 0.8 to 2.3 cm above
-// its bottom, each let go at once). At R itself. Either side open, at the middle line, where a point deeper than R
-// changes sides. And where the side a point may not go out by changes under it (its band's way going in by a side or
-// not, its band's centre or the pivot crossing a side), R moves: up to 21 cm for a point deep in the wall (the pig
-// foreman's window at 1.368 s, 0.03 cm). Near R it is steep: a point 7.9 cm from R moves 2.9 times as far as its bend
-// moves it (the low wall's end: the press changes 1.78 cm in a millisecond, 0.02 in 10 µs). Outside a box, a band's way
-// going in or out changes its points' press at once (no crossing shows it over 0.3 cm). To the nearest face but the
-// side across the wall, a point at a corner's diagonal flipped (the skunk's low wall's landing, 4.9 cm in a
-// millisecond); to the face its band's way went in by, a whole band turned at once, and the face itself turned at a
-// corner (the window's end 12.9 cm, the low wall's 14.8: round 3).
+// review). In a box at least two thicknesses tall this press puts a point inside it on a face it may go out by at up to
+// 1.41 times its distance to the nearest of them, the least a press with no jump there can (round 4 of the review); a
+// shorter one clear of the floor, which no obstacle is, takes up to 1.89 times (20 cm tall). It breaks in four places.
+// Where a point crosses the far face, which it reaches only through the wall: on the face a point within a wall's
+// thickness of the top or the bottom goes along it to them, one between straight across to the near face; past the face
+// a point stays, or goes back to the near face behind a band's way in, up to 22.6 cm (the wall's thickness times 1.41)
+// from where it went on the face (the skunk's plume leaving the window's lintel by its far face in the window's last
+// 10 ms: six points 0.8 to 2.3 cm above its bottom, each let go at once). At R itself. Either side open, at the middle
+// line, where a point deeper than R changes sides. And where the side a point may not go out by changes under it (its
+// band's way going in by a side or not, its band's centre or the pivot crossing a side), R moves: up to 22.6 cm for a
+// point near R (the pig foreman's window at 1.368 s, 0.03 cm). Near R it is steep: at the low wall's end points go out
+// 2.5 to 2.9 times as far as their bend moves them (7.9 cm from R, 2.9 times), and the press changes up to 1.78 cm in a
+// millisecond there (a point 8.9 cm from R; 0.02 in 10 µs). Outside a box, a band's way going in or out changes its
+// points' press at once (no crossing shows it over 0.3 cm). To the nearest face but the side across the wall, a point
+// at a corner's diagonal flipped (the skunk's low wall's landing, 4.9 cm in a millisecond); to the face its band's way
+// went in by, a whole band turned at once, and the face itself turned at a corner (the window's end 12.9 cm, the low
+// wall's 14.8: round 3).
 const BAND=.02;
 // the face (0 the -x side, 1 the +x side, 2 the bottom of a box clear of the floor, 3 the top) whose plane lies
 // farthest between a point outside the box and the box: the side the point lies on
