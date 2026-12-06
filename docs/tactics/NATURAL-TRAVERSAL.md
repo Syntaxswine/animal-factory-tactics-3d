@@ -5793,9 +5793,10 @@ legs up and out (1.10 s), for the push, and the right hand lets go at the releas
 where the reach still carries it); the elbows still ride 9.0 to 11.2 cm over the shoulders, folded as deep as before: an
 elbow folded so deep rides up whichever way it bends but down, into the wall, and for every arm but one the flare's up
 adds to it (6.3 to 8.4 cm with 0.3 of it, 7.4 to 9.4 with 0.4; the pig director's right rides 11.8 and 12.7 cm with 0.3
-and 0.4, its sleeve then 1.45 and 0.48 cm in the wall, and 9.0 with 0.6, the lowest of the 22), the wall below and the
-physics check above boxing it in (loadelbow-f28.txt, armfold-f28.txt; probe-vaultclear.mjs: vaultclear2-e28h.txt, -e28f,
--e28g). Before, the bend side swung 14.0 to 28.9 degrees from where the landing set it, up over the shoulder and down
+and 0.4, its sleeve then 1.45 and 0.48 cm in the wall as the test reads it, and 9.0 with 0.6, the lowest of the 22), the
+wall below and the physics check above boxing it in (loadelbow-f28.txt, armfold-f28.txt; probe-vaultclear.mjs:
+vaultclear2-e28h.txt, -e28f, -e28g; the sleeve's depths: f28-m-up3.txt, f28-m-up4.txt, the follow-ups' review). Before,
+the bend side swung 14.0 to 28.9 degrees from where the landing set it, up over the shoulder and down
 again; flared, it swings 8.5 to 18.3, forward as the spring begins at the release (probe-elbowtrack.mjs:
 elbowtrack-f26base.txt, elbowtrack-f28.txt). Through the reach it is at least 0.36 more out than up, where it was up to
 0.22 more up than out (the pig foreman's right at 0.65 s), and after the right hand lets go, to its lift-off (0.92), at
@@ -5951,7 +5952,8 @@ wall's landing (1.64 s); and every other tail went into its own clothes, the win
   half a thickness in, and a point deeper than R goes to the nearer side. A point so pressed moves with its bend, the
   press growing as it goes deeper, onto a face it may go out by at up to 1.41 times its distance to the nearest of them
   in a box at least two thicknesses tall, the least a press with no jump there can (round 4 of the review; a shorter one
-  clear of the floor, which no obstacle is, takes up to 1.89 times); to its nearest face, a point at a corner's diagonal
+  clear of the floor, which no obstacle is, takes more the thinner it is: 1.89 times at 20 cm tall, 3.35 at 10, 6.48 at
+  5, the follow-ups' review, round 2); to its nearest face, a point at a corner's diagonal
   flipped from the top to the side (round 3). Outside the box, where the way goes into a box, or through it between two
   centres, every point from there out that lies in the box's shadow behind the face it went in by is pressed onto that
   face, until the way comes back out by it; elsewhere a point behind the wall from a centre beside it goes to the
@@ -6023,21 +6025,22 @@ Along the line from R a point deep in the wall goes farther than to its nearest 
 the low wall farther from its rest than on round 3's code (5.1 and 9.3 cm: 1.34 and 1.35 times), and the battle stance
 takes it back as far in one frame. Every millisecond the press changes where it puts a point by over 1 cm on two of the
 27 crossings (the test's measure, below: the press's own change against the same instants played without it, which reads
-a jump at its full size; test-flesh-dry4.mjs: dry5-v-*.txt): the skunk's window, in 59 milliseconds (in the roll, where
-the plume lies pressed flat under the body, up to 1.33 cm at 2.846 s, and at its end), and its low wall, in 11 at its
+a jump at its full size; test-flesh-dry4.mjs: dry5-v-*.txt): the skunk's window, in 59 milliseconds (as it sits up from
+the roll and brings its right foot in, where the plume lies pressed flat under the body, 2.706 to 2.868 s, up to 1.33 cm
+at 2.846, and at its end), and its low wall, in 11 at its
 end, as the plume comes home into the wall. Refined to 10 µs (round 4 of the review), the low wall's end is steep, not a
-jump: points in the wall's far half go out along the line from R 2.5 to 2.9 times as far as their bend moves them (one
+jump: points in the wall's far half go out along the line from R up to 2.9 times as far as their bend moves them (one
 7.9 cm from R, 5.75 cm from the far face, 2.9 times at 2.390 s), and the press changes 1.78 cm in a millisecond at
-2.388 s (a point 8.9 cm from R), 0.02 in 10 µs. At the window's end it is steep at 5.466 to 5.469 s (2.02 cm in a
-millisecond, 0.02 in 10 µs), and from 5.485 to 5.490 s six points leaving the lintel by its far face, 0.8 to 2.3 cm
+2.388 s (a point 8.9 cm from R, 2.5 times), 0.02 in 10 µs. At the window's end it is steep from 5.465 s (up to 2.02 cm
+in a millisecond, 0.02 in 10 µs), and from 5.485 to 5.490 s six points leaving the lintel by its far face, 0.8 to 2.3 cm
 above its bottom, are each let go at once, 0.82 to 2.29 cm (bandwho.mjs on var-dbg15, var-t30v with squash's band state
-handed out: bandwho-v-*.txt). The roll is steep as well (1.33 cm in a millisecond, 0.01 in 10 µs). On the other 25
-crossings the press changes by at most 0.81 cm in a millisecond (the skunk's climb), and refined to 10 µs no millisecond
-over 0.3 cm keeps over 0.1 cm but the window's six releases (round 4 of the review). The press breaks in four places:
-where a point crosses the far face, which it reaches only through the wall (on the face a point within a wall's
-thickness of the top or the bottom goes along it to them, one between straight across to the near face; past the face it
-stays, or goes back to the near face behind a band's way in: up to 22.6 cm, the wall's thickness times 1.41); at R
-itself, which no point comes within 7.6 cm of; with neither side barred (the band's way clear of the wall's sides, its
+handed out: bandwho-v-*.txt). After the roll it is steep as well (1.33 cm in a millisecond, 0.01 in 10 µs). On the other
+25 crossings the press changes by at most 0.81 cm in a millisecond (the skunk's climb), and refined to 10 µs no
+millisecond over 0.3 cm keeps over 0.1 cm but the window's six releases (round 4 of the review). The press breaks in
+four places: where a point crosses the far face, which it reaches only through the wall (on the face a point within a
+wall's thickness of the top or the bottom goes along it to them, one between straight across to the near face; past the
+face it stays, or goes back to the near face behind a band's way in: up to 22.6 cm, the wall's thickness times 1.41); at
+R itself, which no point comes within 7.6 cm of; with neither side barred (the band's way clear of the wall's sides, its
 centre and the pivot over the wall), at the middle line, where a point deeper than R changes sides, which no crossing
 reaches; and where the side a point may not go out by changes under it, so that R moves (up to 22.6 cm for a point near
 R; the pig foreman's window at 1.368 s, 0.03 cm). Outside a box, a band's way going in or out changes its points' press
@@ -6150,10 +6153,12 @@ point of the tail more than 1 mm under the floor or inside the obstacle, along t
 it; no triangle of the tail reaching across the obstacle below its top, from at or past one side face to at or past the
 other; the press changing where it puts a point of the tail against its bend (the same instant played with the press
 off, on the tail alone) by no more than 1 cm in a millisecond, to the crossing's last part-millisecond (POPS, over the
-spans it names: the skunk's window from 2.5 to 3.5 s 1.4 and from 5.43 s to its end 2.3, its low wall from 2.34 s 1.8,
-where its plume lies pressed flat under the body or comes home into the wall; one cap over a whole crossing would pass a
-jump of up to 2.3 cm anywhere in the window and 1.8 on the low wall's landing, where round 3's press read 4.93, the
-follow-ups' review; read as how much farther a point moves pressed than bent, a jump read short by up to twice the
+spans it names: the skunk's window from 2.68 to 2.89 s 1.4 and from 5.45 s, its last 45 ms, 2.3, its low wall from
+2.34 s, its last 60 ms, 1.8, where its plume lies pressed flat under the body after the roll or comes home into the
+wall; one cap over a whole crossing would pass a jump of up to 2.3 cm anywhere in the window and 1.8 on the low wall's
+landing, where round 3's press read 4.93, and spans wider than their readings, the window's from 2.5 to 3.5 s and from
+5.43, passed 1.1 to 1.3 cm at 2.6, 3.2 and 3.4 s and 2.0 at 5.436, the follow-ups' review, rounds 1 and 2; read as how
+much farther a point moves pressed than bent, a jump read short by up to twice the
 bend's move, the window's 2.29 release as 1.73, round 4 of the review; read every 20 ms, as the check first did, a jump
 during a fast bend read as a fraction of itself and one between two samples as nothing: the window's 12.9 as 3.2, the
 cow's and sheep's low walls 0.00 against 2.44 and 2.99); and at both ends every point of the tail within 0.5 cm of its

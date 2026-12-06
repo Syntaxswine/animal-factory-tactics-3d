@@ -71,19 +71,22 @@ const FLESH={'window/skunk':1.1,'window/bull':1.3,'window/sheep':2.2,'window/pig
  'wall/sheep':1.2,'wall/rabbit':1.1};
 // How far the press (traversal-fit.js, squash) may change, in a millisecond, where it puts a point of the tail against
 // its bend alone, in cm: 1 but over the spans named ([from, to, the cap], in s). The skunk's plume comes home to a rest
-// that lies in the wall at the window's and the low wall's ends, in their last 45 and 60 ms. At the window's, six
-// points leaving the lintel by its far face, 0.8 to 2.3 cm above its bottom, are each let go at once (0.82 to 2.29,
-// 5.485 to 5.490 s), and the press is steep from 5.466 s (2.02); at the low wall's, points in the wall's far half go
-// out along the line from R 2.5 to 2.9 times as far as their bend moves them (1.78 at 2.388 s, a point 8.9 cm from R;
-// one 7.9 cm from R, 1.76 at 2.390). In the window's roll, where the plume lies pressed flat under the body, the press
-// is steep too (1.33 at 2.846 s). Elsewhere the window reads at most 0.54 and the low wall 0.83, so one cap over a
-// whole crossing would pass a jump of up to 2.3 cm anywhere in the window and 1.8 on the low wall's landing, where
-// round 3's press read 4.93 (the follow-ups' review, round 1). Of the window's 59 milliseconds over 1 cm and the low
-// wall's 11, refined to 10 µs only the six releases keep over 0.1 cm: the rest is steep, not a jump (round 4 of the
-// review). Round 3's press (a point inside a box to its nearest face, or with its band to the face the band's way went
-// in by) reads 13.02 at the window's end and 15.52 at the low wall's, make-final8.mjs's 20.22 in the window's sill
-// corner
-const POPS={'window/skunk':[[2.5,3.5,1.4],[5.43,6,2.3]],'low-wall/skunk':[[2.34,3,1.8]]};
+// that lies in the wall at the window's and the low wall's ends, in their last 45 and 60 ms, the spans from 5.45 and
+// 2.34 s. At the window's, six points leaving the lintel by its far face, 0.8 to 2.3 cm above its bottom, are each let
+// go at once (0.82 to 2.29, 5.485 to 5.490 s), and the press reads over 1 cm a millisecond from 5.465 s (2.02 at
+// 5.467); at the low wall's, points in the wall's far half go out along the line from R up to 2.9 times as far as their
+// bend moves them (1.78 at 2.388 s, a point 8.9 cm from R, 2.5 times; one 7.9 cm from R, 2.9 times, 1.76 at 2.390). As
+// the skunk sits up from the window's roll and brings its right foot in, the plume lies pressed flat under the body and
+// the press is steep too: over 1 cm from 2.706 to 2.868 s (1.33 at 2.846), the span 26 and 22 ms wider. Outside the
+// spans the window reads at most 0.94 (2.908 s, as the press eases) and the low wall 0.83 (1.551 s). One cap over a
+// whole crossing passed a jump of up to 2.3 cm anywhere in the window and 1.8 on the low wall's landing, where round
+// 3's press read 4.93, and spans wider than their readings (the window's 2.5 to 3.5 s, and from 5.43) passed 1.1 to
+// 1.3 cm at 2.6, 3.2 and 3.4 s and 2.0 at 5.436 (the follow-ups' review, rounds 1 and 2). Of the window's 59
+// milliseconds over 1 cm and the low wall's 11, refined to 10 µs only the six releases keep over 0.1 cm: the rest is
+// steep, not a jump (round 4 of the review). Round 3's press (a point inside a box to its nearest face, or with its
+// band to the face the band's way went in by) reads 13.02 at the window's end and 15.52 at the low wall's,
+// make-final8.mjs's 20.22 in the window's sill corner
+const POPS={'window/skunk':[[2.68,2.89,1.4],[5.45,6,2.3]],'low-wall/skunk':[[2.34,3,1.8]]};
 // How far a point of the tail pressed flat against the floor or the obstacle lies from its rest at either end of a
 // crossing, in cm, which the battle stance takes back in one frame: 0.5 unless named. The skunk's battle stance rests
 // its plume in the wall (the window's lintel, the low wall, the climb's wall), and the press holds the plume out of it
@@ -1193,14 +1196,14 @@ for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, e
     const K=Math.ceil(D/.001-1e-9);for(let k=0;k<=K;k++){const t=Math.min(D,k*.001);motion.apply(t/D);pt.update();for(let i=0;i<pt.count;i++){A[3*i]=pt.x[i];A[3*i+1]=pt.y[i];A[3*i+2]=pt.z[i];}
      TAIL_PRESS.on=false;motion.apply(t/D);pt.update();TAIL_PRESS.on=true;for(let i=0;i<pt.count;i++){P1[3*i]=A[3*i]-pt.x[i];P1[3*i+1]=A[3*i+1]-pt.y[i];P1[3*i+2]=A[3*i+2]-pt.z[i];}
      if(k){let ex=0;for(let i=0;i<n;i+=3){const e=Math.hypot(P1[i]-P0[i],P1[i+1]-P0[i+1],P1[i+2]-P0[i+2]);if(e>ex)ex=e;}
-      if(ex>.01)pops.n++;const c=pcapAt(t);if(100*ex-c>pops.over){pops.over=100*ex-c;pops.d=ex;pops.t=t;pops.cap=c;}}
+      const c=pcapAt(t);if(100*ex>c)pops.n++;if(100*ex-c>pops.over){pops.over=100*ex-c;pops.d=ex;pops.t=t;pops.cap=c;}}
      P0.set(P1);}}
    const cap=FLESH[`${kind}/${p.id}`]??.5;assert.ok(asked>0,`${kind}: no point of the body or the tail came within reach of the other`);
    assert.ok(100*worst.d<=cap,`${kind}: ${worst.what} ${(100*worst.d).toFixed(2)} cm deep at ${worst.t?.toFixed(2)} s (${cap} at most)`);
    assert.ok(under.d<=.001,`${kind}: the ${under.name} is ${(100*under.d).toFixed(2)} cm under the floor at ${under.t?.toFixed(2)} s`);
    assert.ok(inObs.d<=.001,`${kind}: the ${inObs.name} is ${(100*inObs.d).toFixed(2)} cm inside the obstacle at ${inObs.t?.toFixed(2)} s`);
    assert.ok(span.n===0,`${kind}: ${span.n} triangles of the ${span.name} reach across the obstacle below its top, the first at ${span.t?.toFixed(2)} s`);
-   assert.ok(!(pops.over>0),`${kind}: the press changes where it puts a point of the tail against its bend by ${(100*pops.d).toFixed(2)} cm in a millisecond, at ${pops.t?.toFixed(4)} s (${pops.cap} at most there; ${pops.n} milliseconds over 1 cm)`);
+   assert.ok(!(pops.over>0),`${kind}: the press changes where it puts a point of the tail against its bend by ${(100*pops.d).toFixed(2)} cm in a millisecond, at ${pops.t?.toFixed(4)} s (${pops.cap} at most there; ${pops.n} milliseconds over their cap)`);
    // a point pressed flat against the obstacle lies on a face of it (along the wall without end, as squash presses)
    const onFace=(o,x,y,z)=>{const e=1e-4,inY=y<o.max[1]+e&&(o.min[1]<=0||y>o.min[1]-e),inX=x>o.min[0]-e&&x<o.max[0]+e;
     return inY&&(Math.abs(x-o.min[0])<e||Math.abs(x-o.max[0])<e)||inX&&(Math.abs(y-o.max[1])<e||o.min[1]>0&&Math.abs(y-o.min[1])<e);};

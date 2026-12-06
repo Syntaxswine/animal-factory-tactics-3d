@@ -67,7 +67,8 @@ export const TAIL_PRESS={on:true};
 // end, 77 points up to 8.2 cm past its far face), and points flipped between faces from frame to frame (round 2 of the
 // review). In a box at least two thicknesses tall this press puts a point inside it on a face it may go out by at up to
 // 1.41 times its distance to the nearest of them, the least a press with no jump there can (round 4 of the review); a
-// shorter one clear of the floor, which no obstacle is, takes up to 1.89 times (20 cm tall). It breaks in four places.
+// shorter one clear of the floor, which no obstacle is, takes more the thinner it is (1.89 times at 20 cm tall, 3.35 at
+// 10, 6.48 at 5). It breaks in four places.
 // Where a point crosses the far face, which it reaches only through the wall: on the face a point within a wall's
 // thickness of the top or the bottom goes along it to them, one between straight across to the near face; past the face
 // a point stays, or goes back to the near face behind a band's way in, up to 22.6 cm (the wall's thickness times 1.41)
@@ -76,8 +77,8 @@ export const TAIL_PRESS={on:true};
 // line, where a point deeper than R changes sides. And where the side a point may not go out by changes under it (its
 // band's way going in by a side or not, its band's centre or the pivot crossing a side), R moves: up to 22.6 cm for a
 // point near R (the pig foreman's window at 1.368 s, 0.03 cm). Near R it is steep: at the low wall's end points go out
-// 2.5 to 2.9 times as far as their bend moves them (7.9 cm from R, 2.9 times), and the press changes up to 1.78 cm in a
-// millisecond there (a point 8.9 cm from R; 0.02 in 10 µs). Outside a box, a band's way going in or out changes its
+// up to 2.9 times as far as their bend moves them (7.9 cm from R), and the press changes up to 1.78 cm in a millisecond
+// there (a point 8.9 cm from R, 2.5 times; 0.02 in 10 µs). Outside a box, a band's way going in or out changes its
 // points' press at once (no crossing shows it over 0.3 cm). To the nearest face but the side across the wall, a point
 // at a corner's diagonal flipped (the skunk's low wall's landing, 4.9 cm in a millisecond); to the face its band's way
 // went in by, a whole band turned at once, and the face itself turned at a corner (the window's end 12.9 cm, the low

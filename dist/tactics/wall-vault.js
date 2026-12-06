@@ -55,7 +55,7 @@ export function createWallVault(worker,profile={id:'horse'}){
  // out), and the arms seemed to turn over backwards before the push. Flared, the bend side is 0.37 to 0.43 more out
  // than up, and the elbows still ride 9 to 11 cm over the shoulders: folded so deep, an elbow bent any way but down
  // (into the wall) rides up, and for every arm but one the higher the more of the chest's up it takes (6.3 to 8.4 cm
- // with 0.3 of it, 7.4 to 9.4 with 0.4, 9.0 to 11.2 with 0.6; the pig director's right rides 11.8 and 12.7 cm with 0.3
+ // with 0.3 of it, 7.4 to 9.4 with 0.4, 9.2 to 11.2 with 0.6; the pig director's right rides 11.8 and 12.7 cm with 0.3
  // and 0.4, its sleeve then in the wall, and 9.0 with 0.6). The chest's up keeps the forearms off the wall's near edge
  // (bent out and down, (0, -.2, 1), they went 0.5 to 5.6 cm into it), and the pig director's physics check reads clean
  // for 0.5 to 0.65 of it: twelve readings over the limits at 0.4 (to 13.6 times them, its left forearm on the wall's
