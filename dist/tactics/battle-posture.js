@@ -1,4 +1,5 @@
 import {createTowerTailTuck} from './tower-tail-tuck.js';
+import {createTailWallBend} from './tail-bend.js';
 import * as T from './vendor/three.module.js';
 import {createCasualtyPose} from './casualty-pose.js';
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
@@ -7,6 +8,7 @@ export function createBattlePosture(worker,profile){
  const towerTail=createTowerTailTuck(worker,profile);
  const root=worker.root,named=Object.fromEntries(worker.bones.map(b=>[b.name,b]));
  root.position.set(0,0,0);root.rotation.set(0,0,0);worker.pose('neutral');root.updateMatrixWorld(true);
+ const wallTail=createTailWallBend(worker,profile);
  const rest=new Map(worker.bones.map(b=>[b,b.getWorldPosition(V())]));
  const hips=named.hips||named.pelvis,spine=named.spine||named.breast;
  // The furry upper ankle belongs with the shin inside the trouser cuff;
@@ -68,6 +70,12 @@ export function createBattlePosture(worker,profile){
   towerTail.apply(0);
   tailClearance(kneel,prone);
   if(['iron-searchlight-ladder-tower','wooden-spotlight-tower'].includes(sample.towerPost?.kind))towerTail.apply(1-T.MathUtils.clamp(kneel+prone,0,1),{fromCurrent:true});
+  // A wall, a window or a low wall on the edge behind the unit's tile (sample.wallBehind, 0 to 1; every natural
+  // crossing ends with its obstacle there): the skunk's upright plume, which at rest stands in it, bends clear, as the
+  // crossing's last frame leaves it (tail-bend.js; prone, it lies along the back instead). Nothing sets it yet: the
+  // crossings are not wired in, and the battle is to ease it as the unit walks off or turns
+  // (docs/tactics/NATURAL-TRAVERSAL.md, Integration).
+  wallTail.apply((sample.wallBehind||0)*(1-T.MathUtils.clamp(prone,0,1)));
   if(kneel+prone<.00001||profile.unarmed)return;
   const heading=root.rotation.y;root.rotation.y=0;root.position.set(0,0,0);root.updateMatrixWorld(true);
   const before=spine.matrixWorld.clone(),low=Math.min(1,prone),cycle=(sample.distance||0)*Math.PI*5,walk=sample.blend||0;

@@ -6155,7 +6155,8 @@ other; the press changing where it puts a point of the tail against its bend (th
 off, on the tail alone) by no more than 1 cm in a millisecond, to the crossing's last part-millisecond (POPS, over the
 spans it names: the skunk's window from 2.68 to 2.89 s 1.4 and from 5.45 s, its last 45 ms, 2.3, its low wall from
 2.34 s, its last 60 ms, 1.8, where its plume lies pressed flat under the body after the roll or comes home into the
-wall; one cap over a whole crossing would pass a jump of up to 2.3 cm anywhere in the window and 1.8 on the low wall's
+wall (part 50: the window's end from 5.45 to 5.48 s 2.1, the low wall's gone, the climb's from 6.02 to 6.06 s 1.6);
+one cap over a whole crossing would pass a jump of up to 2.3 cm anywhere in the window and 1.8 on the low wall's
 landing, where round 3's press read 4.93, and spans wider than their readings, the window's from 2.5 to 3.5 s and from
 5.43, passed 1.1 to 1.3 cm at 2.6, 3.2 and 3.4 s and 2.0 at 5.436, the follow-ups' review, rounds 1 and 2; read as how
 much farther a point moves pressed than bent, a jump read short by up to twice the
@@ -6164,7 +6165,8 @@ during a fast bend read as a fraction of itself and one between two samples as n
 cow's and sheep's low walls 0.00 against 2.44 and 2.99); and at both ends every point of the tail within 0.5 cm of its
 rest, and every point the play presses flat against the floor or the obstacle (lying on a face of it) within 0.5 cm
 unless named (TAIL_HANDOVER: the skunk's window 7, low wall 13 and climb 24.5 cm, its plume pressed flat against the
-wall its rest lies in, 6.8, 12.5 and 24.2, which the battle stance takes back in one frame). On the tree it reads every
+wall its rest lies in, 6.8, 12.5 and 24.2, which the battle stance takes back in one frame; gone in part 50, where every
+crossing ends the plume in the stance's wall bend). On the tree it reads every
 window and low wall deeper (4.77 to 15.88 cm and 1.00 to 15.37) and the skunk's climb 16.43, and the skunk's three ends
 and the dog's window and low wall off rest (43.3, 29.2, 70.1; 9.7, 85.4) (test-flesh-dry2.mjs: dry2-tree-*.txt). On
 round 2's code (var-t30l) triangles of the skunk's plume reach across the climb's wall from 5.92 s to its end, 211
@@ -6185,13 +6187,117 @@ sheep's trousers in its tail: 1.5 and 2.0 s over 1 cm in all); the skunk's overa
 sheep's short tail dips 10 degrees (2.5 cm) in a crossing's first 60 ms, its trousers within the body's margin of its
 rest. Where the skunk's three crossings end, its plume's rest lies in the wall (through it on the climb): the plume lies
 pressed flat against the wall, 6.8 to 24.2 cm from rest, and the battle stance puts it back in the wall in one frame; a
-battle stance that did not rest the plume in the wall would end that, and the homecoming that follows. It comes home
+battle stance that did not rest the plume in the wall would end that, and the homecoming that follows (part 50: the
+stance holds a wall bend and every crossing ends in it; the pop is gone, the late swing into the bend is not). It comes home
 there at the near-contact step in the last samples: at the window's end six points leaving the lintel by its far face
 are each let go at once, up to 2.3 cm, and at the low wall's the press moves points up to 2.9 times as far as their
 bend, 6.1 cm more than it in the last frame at 60 frames a second; triangles between points pressed onto the top and
 onto the side cut the wall's corner there, up to 7.0 cm. Some tails whip faster than before (the skunk's window, the
 cow's window). Building a crossing takes longer (3.0 times as long, the dog's climb 7.9 times; the battle builds a
 crossing when its event comes).
+
+### 2026-12-05 (physics balance, fiftieth part): the skunk's plume ends where the battle stance holds it
+
+The handover from a crossing to the battle stance was the last pop left in the skunk's crossings. The stance
+(`battle-posture.js`, Codex's) writes the plume as made on every frame it stands. As made, the upright plume reaches 50
+to 66 cm back, so a window's lintel, a low wall or a wall on the edge behind the unit's tile (its near face 42 cm from
+the tile's centre) holds 34, 42 and 172 of its 502 points, 5.1, 7.7 and 8.0 cm deep, the wall's 8.2 cm out through its
+far face. Each crossing pressed the plume flat against the wall to its last frame, and the stance took it back in
+one frame: 6.8, 12.5 and 24.2 cm (part 49's TAIL_HANDOVER). Offered three ways (the stance holds a bend that clears the
+wall and the crossing ends in it; the press eases off into the wall over the last 0.15 s; the pop stays until the
+crossings are wired into the battle), the user picked the first, "Bend in the stance" (2026-12-05).
+
+![The skunk's window end at 5.395 and 5.462 s, its last frame (5.495 s) and the battle stance after it: on e2b76886 (top) the plume is pressed flat to the last frame, then the stance puts it back in the lintel; on this tree (bottom) it ends in the stance's wall bend, which the stance holds](images/tail-stance-2026-12-05/window-end.jpg)
+
+`dist/tactics/tail-bend.js` (new):
+
+- The bend's root and blend come out of createTailBend (tailBendBasis, tailTurn), so the stance and the planner turn
+  every point the same way. createTailBend's set(-10, 30) on every tailed mammal is bit-equal to e2b76886's. The root
+  is now found through the bind matrix, so it no longer depends on where the animal stands when made. Through
+  bindMatrixInverse, which three.js refreshes from where the mesh stands, a skunk made at (7, 0, 7) had its root 0.73 m
+  off. At the world's origin, where the battle and the crossings make their animals, the two are bit-equal on every
+  tail.
+- TAIL_WALL_BEND: the skunk's bend, pitch -10 and yaw 30 degrees. On a grid of bends (pitch -30 to 30, yaw 0 to 60,
+  every 10, at each crossing's last frame; measure3.mjs), it is the one that keeps the plume out of all three obstacles
+  and a 2 m wall on the same edge with no point of it deeper in the body than at rest. It clears the nearest of them by
+  0.3 cm and moves the plume 35.5 cm. Every bend that clears by more puts the plume 1.2 to 15 cm into the body ((-20,
+  20) clears by 3.7 cm, 1.17 in the body; (-10, 40) by 6.2, 5.20 in it). It rests the plume against the right sleeve
+  without going into it: 0.4 cm off in the crossings' last frame. In the battle's own stance, standing and kneeling,
+  with ten of its 11 weapons carried the planner's body reading is +0.06 to +0.44 cm, within its 0.5 cm margin (the
+  RPG -0.16, its tube 1.32 cm from the plume; bare-handed -0.35), against -8.5 to -9.6 at rest (review round 2's
+  probes). Its mirror (yaw -30) leaves 51, 46 and 187
+  points in. Codex's tower tuck clears all three only at -0.75 rad, where the plume is 4.95 cm in the shirt. No other
+  mammal's tail at rest reaches the wall from its tile.
+- createTailWallBend(worker, profile).apply(amount) is the stance's bend: each point of the tail as it lies turns by
+  amount times the bend about the root, its normal with it, nothing for an animal without one. tailEndBend(profile) is
+  the bend a crossing ends in.
+
+`dist/tactics/battle-posture.js` (Codex's): the sample takes `wallBehind`, 0 to 1: a wall, a window or a low wall on the
+edge behind the unit's tile, which the battle is to ease as the unit walks off or turns. After the stance writes the tail (and
+the tower tuck), the skunk's plume bends by that much, and not at all lying prone, where its plume lies along the back.
+Nothing in the battle sets it yet: the crossings are not wired in (Integration, below).
+
+`dist/tactics/traversal-fit.js`: fit.solve takes `tailEnd`, a bend on the planner's grid (rest by default). The planned
+tail ends in it (the end's swing costs END a degree from it, not from rest), its second half eased to it as the first is
+to rest, and the plan is always made where the end is off rest (the followed path ends at rest). The crossings
+(`window-dive.js`, `wall-vault.js`, `wall-climb.js`) pass tailEndBend(profile); every other tail plans as before.
+`dist/tactics/traversal-study.js` keeps the posture (traversalStudy.posture) to pose the stance a crossing hands over to.
+`tools/build-tactics-3d.mjs` lists `tail-bend.js`, which `battle-posture.js` now imports (the deployment test reads the
+list's closure).
+
+The skunk on e2b76886 and on this tree (after.mjs; the tail in its mesh's space, as the test reads it). d35c9ab9, this
+part's parent, changes only comments in `dist/`, so the readings hold against it too:
+
+| | window | low wall | climb |
+|---|---|---|---|
+| the stance takes the plume back at the end, cm | 0 (was 6.8) | 0 (12.5) | 0 (24.2) |
+| points the last frame leaves on a face of the obstacle or the floor | 0 (35) | 0 (43) | 0 (250) |
+| the plume's farthest point off where the stance holds it, 100, 50, 33 and 17 ms before the end, cm | 29.0, 29.0, 23.9, 3.0 | 9.0, 8.6, 5.5, 1.4 | 32.3, 20.0, 14.9, 7.6 |
+| the same before, off rest, then the pop | 33.7, 33.6, 30.2, 16.7, then 6.8 | 27.6, 24.0, 18.3, 14.5, then 12.5 | 44.2, 28.6, 25.2, 24.2, then 24.2 |
+| the press's largest change in a millisecond at the end, cm | 2.00 at 5.467 s (2.29 at 5.491) | 0 (1.78 at 2.388) | 1.50 at 6.030 (0.81 at 6.068) |
+
+The body moves exactly as before. Every bone's world position every 5 ms, on all three crossings, equals e2b76886's:
+the window's and the low wall's planned tails are fitted after their balance, and the climb's moves nothing else.
+
+What is left at the ends. The plan still comes into the bend in its last samples, as it came home to rest before:
+
+- The window's plan holds (10, 30) from 5.175 s, then comes in over its last 40 ms. The plume is 29 cm off at 5.455 s,
+  and its tip grazes the lintel on the way (one to five points pressed up to 2 cm, 5.462 to 5.470 s).
+- The low wall's plan holds (-10, 20) until 2.35 s, then comes in over its last 60 ms.
+- What holds both off the bend is the body, not the obstacle. Over each hold the bend clears the obstacle by more than
+  the held bend does: the window by 3.0 to 3.8 cm against (10, 30)'s 1.6 to 2.8, the low wall by 5.1 to 5.9 against
+  (-10, 20)'s 0.4 to 0.9. But it brings the plume within 0.4 cm of the right sleeve (the connected shirt and sleeves,
+  on upperArm1), which the planner reads as contact: +0.6 by its body reading, where above 0 is within its 0.5 cm
+  margin. The held bends read -4.1 and -3.5, rest -8.8 to -9.2. By the planner's cost formula the body charges the bend
+  about 1,600 to 3,500 a sample over the margins it can take, against at most about 360 (the window) and 600 (the low
+  wall) for the held bends' nearness to the obstacle. That holds the plan on the clear bend until the end's cost takes it
+  in: the window's in two 10-degree steps, the low wall's in one at its last sample, eased over its last 60 ms.
+- The climb's plan sweeps back from the side (it leaves yaw -110 at 5.82 s) through the wall's near face over its last
+  0.28 s, with up to 234 points pressed 18 cm. The press's change rises and falls smoothly to 1.50 cm in a millisecond
+  at 6.030 s, 12 milliseconds over 1 cm. Here the bend clears the wall by only 0.3 cm at the last frame, and over the
+  last 0.3 s no bend that keeps out of the body clears the wall at all (measure3.mjs).
+
+Refined to 10 µs, neither end's press changes by over 0.1 cm: steep, not a jump. Not tried: counting the body in a
+crossing's second half only past the end's bend's own contact, as the plan counts it only past rest's own clearance
+(its margin capped there), which might let the plume settle into the bend sooner at the window and the low wall.
+
+Tests (`tests/natural-traversal.test.mjs`):
+
+- TAIL_HANDOVER is gone. At both ends of each crossing every point of the tail lies within 0.5 cm of where the stance
+  puts it: the tail is given back as made, then posture.apply runs with wallBehind 0 at the start and 1 at the end. The
+  stance's tail there lies clear of the obstacle.
+- The last frame is read with the 20 ms ones (the window's 5.495 s fell between them).
+- POPS, its spans fitted to their readings as the follow-ups' review fitted the others (round 2): the low wall's span
+  is gone; the window's end is 5.45 to 5.48 s, capped at 2.1 (from 5.45, 2.3, before); and the climb gets 6.02 to
+  6.06 s, capped at 1.6. Outside the spans the window reads at most 0.94, the low wall 0.83 and the climb 0.89.
+- LEFT: the fit's report now reads the skunk's low wall at its landing (7.2 cm at 1.56 s, which the old end's 12.5 hid)
+  and its climb in the sweep into the bend (18.3 cm at 5.90 s), so their caps go from 13 to 7.5 and from 24.5 to 18.5.
+- A new test checks the stance's bend:
+  - it puts the skunk's plume, positions and normals, exactly where createTailBend's set(-10, 30) does;
+  - half of it at wallBehind 0.5, the nearest of 0 and 1 outside them, none for NaN;
+  - the same kneeling, none lying prone;
+  - resetTail gives the plume back as made;
+  - every other tail stays as the stance puts it.
 
 ## Integration
 
@@ -6200,3 +6306,30 @@ The battle adapter matches the contract of Codex's `createSimpleTraversal(model,
 drop-in for the `window` and `wall` kinds. In Codex's tree the battle picks the motion in `battle-traversal.js`
 (`BattleTraversal.pose`: `simpleTraversal(event) ? createSimpleTraversal(...)`), so wiring is one branch there, once
 `work/editor-3d` is on `main`. The waist-high wall needs a new edge kind, which is Codex's call. The proposal (geometry, cover, sight, route, art) goes in the handoff section of this doc.
+
+Every crossing ends the skunk's plume in the battle stance's wall bend (part 50). So the battle passes `wallBehind` in
+the sample `posture.apply` takes: 1 while a wall, a window or a low wall stands on the edge behind the unit's tile
+(opposite its heading), as one does after every natural crossing. It eases to 0 as the unit walks off or turns away:
+the bend swings the plume up to 35.5 cm, and switched in one frame it pops as the crossings' ends did. A crossing is
+built as the battle builds its journeys (`battle-traversal.js`): the roots at the world's origin and
+`posture.resetTail()` first, which gives the bent plume back as made (the tower tuck rewrites the same parts), for a
+crossing's tail bend takes the tail as it lies when it is made. Five more things for the battle to mind, none of them
+measured in the battle yet:
+
+- The renderer re-poses a unit only when its signature changes (`battle-renderer.js`), and the signature does not hold
+  `wallBehind`. It has to, or a standing unit will not follow a change in `wallBehind` alone (the wall behind it
+  destroyed).
+- A motion that starts from the tail as made pops by up to 35.5 cm in its first frame if `wallBehind` is 1 then. A
+  crossing's plan starts at rest, and the journeys and the painted fire call `resetTail` first (`battle-traversal.js`,
+  `battle-fire.js`). On a tile with walls ahead and behind, or for a second crossing straight on from the first, the
+  battle has to ease `wallBehind` to 0 before it starts one, which puts the plume back in the wall behind for the
+  length of the ease. A crossing could instead start from the bend (a tailStart, as tailEnd ends it; not built).
+- `wallBehind` follows the body's real facing. The firing pose turns the body to its target (`rifle-firing.js`), and
+  turned 90 degrees to the right, the wall behind is now on the right, where the bend sends the plume (the corner,
+  below).
+- The bend swings the plume toward the unit's right, so a corner (a wall behind and one on the right) clears neither
+  way. At rest the plume stands 8.0 cm in a 2 m wall behind (172 points) and 1.0 cm in one on the right (14 points).
+  In the bend it stands 7.9 cm in the one on the right (98 points), and 3.1 cm in a low wall there (8 points; kneeling,
+  60 points 7.9 cm). A corner needs a bend of its own, not looked for.
+- On a tower post the tuck already bends the plume; the two together are not measured, so the battle passes no
+  `wallBehind` there.
