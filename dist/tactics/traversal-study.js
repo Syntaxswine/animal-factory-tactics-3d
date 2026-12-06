@@ -30,8 +30,8 @@ function showObstacle(){const kind=obstacle(),st=fixture(kind);r.rebuild(buildWo
  $('heading').textContent=OBSTACLES[kind].title;$('sub').textContent=OBSTACLES[kind].sub;}
 showObstacle();
 const grid=new T.GridHelper(15,15,0xb8b18b,0x7e876b);grid.position.set(7,.008,7);scene.add(grid);
-let worker,paint,motion,profile,loading=false,playing=false,progress=+(params.get('t')||0),last=0,disposed=false;
-function disposeActor(){if(!worker)return;scene.remove(worker.root);motion?.dispose();paint?.dispose();worker.skeleton.dispose();worker.dispose();worker=paint=motion=null;}
+let worker,paint,motion,profile,posture,loading=false,playing=false,progress=+(params.get('t')||0),last=0,disposed=false;
+function disposeActor(){if(!worker)return;scene.remove(worker.root);motion?.dispose();paint?.dispose();worker.skeleton.dispose();worker.dispose();worker=paint=motion=posture=null;}
 const VIEWS={game:{dir:[Math.sin(GAME_CAMERA.azimuth)*Math.cos(GAME_CAMERA.elevation),Math.sin(GAME_CAMERA.elevation),Math.cos(GAME_CAMERA.azimuth)*Math.cos(GAME_CAMERA.elevation)],ppu:65},
  'game-back':{dir:[-Math.sin(GAME_CAMERA.azimuth)*Math.cos(GAME_CAMERA.elevation),Math.sin(GAME_CAMERA.elevation),-Math.cos(GAME_CAMERA.azimuth)*Math.cos(GAME_CAMERA.elevation)],ppu:65},
  side:{dir:[0,.12,1],ppu:0},along:{dir:[1,.18,-.05],ppu:0},close:{dir:[.75,.45,.9],ppu:0,close:true}};
@@ -48,13 +48,14 @@ async function load(){if(loading)return;loading=true;playing=false;$('play').tex
   worker=profile.create(await res.json());paint=await createAnimalPaint(renderer,worker,profile,r.loader,outfit);for(const p of worker.parts){p.material=paint.material;p.castShadow=p.receiveShadow=true;}
   // Made as the game makes its animals (battle-renderer.js): the battle posture tucks the tails and re-skins a dog's
   // pasterns, and the crossings' contacts read that surface. Without it the cow's window ran 6.83 s here, its roll
-  // 0.83 s, where the game's runs 5.71 s, its roll 0.28 s.
-  createBattlePosture(worker,profile);createWorkerLocomotion(worker,profile);
+  // 0.83 s, where the game's runs 5.71 s, its roll 0.28 s. The posture is kept (traversalStudy.posture) to pose the
+  // stance a crossing hands over to.
+  posture=createBattlePosture(worker,profile);createWorkerLocomotion(worker,profile);
   // The hen has wings and no hands: her own crossings (hen-crossing.js).
   motion=profile.id==='hen'?createHenCrossing(worker,profile,obstacle()):OBSTACLES[obstacle()].make(worker,profile);$('phases').replaceChildren();for(const p of motion.phases){const b=document.createElement('button');b.textContent=p.label;b.onclick=()=>window.traversalStudy.seek((p.start+p.end)/(2*motion.duration));$('phases').append(b);}
   scene.add(worker.root);window.traversalStudy.ready=true;$('loading').hidden=true;render();}
  catch(e){$('error').textContent=e.message;console.error(e);}finally{loading=false;if(animal!==$('animal').value||outfit!==$('outfit').value||kind!==obstacle())load();}}
-window.traversalStudy={ready:false,renderer,scene,camera,get motion(){return motion;},get worker(){return worker;},seek(p){playing=false;$('play').textContent='Play';progress=T.MathUtils.clamp(p,0,1);return render();},render,draw,
+window.traversalStudy={ready:false,renderer,scene,camera,get motion(){return motion;},get worker(){return worker;},get posture(){return posture;},seek(p){playing=false;$('play').textContent='Play';progress=T.MathUtils.clamp(p,0,1);return render();},render,draw,
  set(o){for(const [id,v]of Object.entries(o))if($(id)?.type==='checkbox')$(id).checked=!!v;else if($(id))$(id).value=v;return o.animal||o.outfit?load():render();}};
 $('animal').onchange=()=>{progress=0;load();};$('obstacle').onchange=()=>{progress=0;showObstacle();load();};$('outfit').onchange=load;for(const id of ['view','grey','grid'])$(id).oninput=render;
 $('progress').oninput=()=>window.traversalStudy.seek(+$('progress').value);$('play').onclick=()=>{playing=!playing;$('play').textContent=playing?'Pause':'Play';if(progress>=1)progress=0;last=performance.now();};

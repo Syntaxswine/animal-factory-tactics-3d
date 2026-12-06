@@ -1,6 +1,7 @@
 import * as T from './vendor/three.module.js';
 import {V,Q,DEG,clamp,smooth,track,spinTrack,angleTrack,bodyQ,yawQ,relQ,frameToWorld as toWorld,keyedLimb,posedFrom,steadyPoles,steadyTurns,limbSample,createTraversalBody,createSurfaceProbe,massPoints,inertiaAbout,BODY_MASS} from './traversal-pose.js';
 import {bodyFit,createTailBend,createClearanceFit,edgeBoxes} from './traversal-fit.js';
+import {tailEndBend} from './tail-bend.js';
 import {balanceTraversal,contactProbe,boxedPath,supportAt} from './traversal-balance.js';
 // Head-first window entry and roll (docs/tactics/NATURAL-TRAVERSAL.md). Local frame: start on the tile at the
 // origin facing +X, the window on the edge at X = .5 (faces .42 and .58, sill top .85, opening top 1.55),
@@ -396,7 +397,7 @@ export function createWindowDive(worker,profile={id:'horse'}){
  // from the body itself, so the trunk and head are held through it, easing in and out over 0.08 s; the hands are then
  // placed again from the fitted shoulders.
  const held=t=>t>=ROLL.start&&t<=CATCH_END?0:smooth((t<ROLL.start?ROLL.start-t:t-CATCH_END)/.08);
- fit=createClearanceFit(D);fit.solve({body,probe,tails,obstacles:edgeBoxes(WINDOW.edge,WINDOW.half,[[0,WINDOW.sill],[WINDOW.top,2]]),poseAt:t=>body.pose(spec(t),'fit'),
+ fit=createClearanceFit(D);fit.solve({body,probe,tails,tailEnd:tailEndBend(profile),obstacles:edgeBoxes(WINDOW.edge,WINDOW.half,[[0,WINDOW.sill],[WINDOW.top,2]]),poseAt:t=>body.pose(spec(t),'fit'),
   stage:t=>t<1.0?'near':t<1.9?'over':'far',free:{trunk:held,head:held}});
  buildLimbs();
  // The belly rests on the sill from the hop until the hands are down on the floor. The clearance fit leaves its lowest
