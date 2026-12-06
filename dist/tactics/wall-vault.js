@@ -1,5 +1,6 @@
 import {V,Q,DEG,clamp,track,spinTrack,angleTrack,bodyQ,yawQ,relQ,frameToWorld,keyedLimb,posedFrom,steadyPoles,steadyTurns,limbSample,createTraversalBody,createSurfaceProbe} from './traversal-pose.js';
 import {bodyFit,createTailBend,createClearanceFit,edgeBoxes} from './traversal-fit.js';
+import {tailEndBend} from './tail-bend.js';
 import {balanceTraversal,contactProbe} from './traversal-balance.js';
 // Side vault over a waist-high wall (docs/tactics/NATURAL-TRAVERSAL.md). Local frame: start on the tile at the
 // origin facing +X, the wall on the edge at X = .5 (faces .42 and .58, top 1.0), finish standing on the next tile's
@@ -71,7 +72,7 @@ export function createWallVault(worker,profile={id:'horse'}){
  };
  const spec=t=>{const tr=trunkAt(t),limbs={};for(const id of Object.keys(LIMB))limbs[id]=keyedLimb(LIMB[id],t,tr);return posedFrom(tr,limbs,{poles:steady?id=>steady(id,t):null,offsets:fit?.limb?id=>fit.limb(id,t):null,snaps:fit?.plant?id=>fit.plant(id,t):null,turns:turnRef?b=>turnRef(b,t):null});};
  // Fit this character's surface: trunk, head and tail out of the floor and the wall.
- fit=createClearanceFit(D);fit.solve({body,probe,tails,obstacles:edgeBoxes(LOW_WALL.edge,LOW_WALL.half,[[0,LOW_WALL.top]]),poseAt:t=>body.pose(spec(t),'fit'),stage:t=>t<.9?'near':t<1.45?'over':'far'});
+ fit=createClearanceFit(D);fit.solve({body,probe,tails,tailEnd:tailEndBend(profile),obstacles:edgeBoxes(LOW_WALL.edge,LOW_WALL.half,[[0,LOW_WALL.top]]),poseAt:t=>body.pose(spec(t),'fit'),stage:t=>t<.9?'near':t<1.45?'over':'far'});
  steady=steadyPoles(D,t=>limbSample(body,spec(t)));
  // The limbs are fitted with their steady bend directions, which are then found again for the moved targets.
  // How planted each limb's end is (a palm on a surface, a hoof set on the floor or a face), for the limb fit.
