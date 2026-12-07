@@ -11,7 +11,7 @@ import {steadyPoles,steadyTurns,createSurfaceProbe,MASS_SEGMENTS,BODY_MASS,smoot
 import {WALL} from '../dist/tactics/wall-climb.js';
 import {WINDOW} from '../dist/tactics/window-dive.js';
 import {LOW_WALL} from '../dist/tactics/wall-vault.js';
-import {edgeBoxes,createTailBend,TAIL_PRESS} from '../dist/tactics/traversal-fit.js';
+import {edgeBoxes,createTailBend,TAIL_PRESS,TAIL_TABLE} from '../dist/tactics/traversal-fit.js';
 import {rigKey} from '../dist/tactics/idle-motion.js';
 import {IDLE_FITS} from '../dist/tactics/idle-fits.js';
 // The natural crossings (docs/tactics/NATURAL-TRAVERSAL.md) on every mammal, built the way the battle builds a model.
@@ -1215,4 +1215,20 @@ for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, e
     assert.ok(100*pressed<=hcap,`${kind}: a point of the tail pressed against the floor or the obstacle is ${(100*pressed).toFixed(2)} cm off its rest at progress ${progress}, which the battle stance takes back in one frame (${hcap} at most)`);}}
   // Cut short where the tail is bent (as a casualty ends a crossing), the tail still comes back exactly.
   motion.apply(.6);motion.dispose();for(const [part,base]of tails)assert.deepEqual(part.geometry.attributes.position.array,base,`${kind}: the ${part.name} is not given back`);}
+});
+// The tail planner's rows (traversal-fit.js, planTail: the floor's and the obstacle's, D, and the body's, DA) are read
+// only where an entry can come up to -NEAR, below which every entry plans alike (TAIL_TABLE): read at every bend in
+// full, the skunk's climb took 55 s to build, 25 so (NATURAL-TRAVERSAL.md, the build-time note of 2026-12-05). With
+// TAIL_TABLE.check on, the planner reads each row in full as well, as it did before, and every depth in the body's
+// columns part by part, as it did before (axesDepthAll), and counts where the two part. On the skunk's low wall (its
+// plume along its back and the wall: some 4,000 entries differ at or below -NEAR, where the cuts drop points) and the
+// rabbit's (its tail in its trousers: most core points read inside the body) no entry may part above -NEAR and no depth
+// at all, and the skunk's cuts must drop something, or the two readings were one.
+test('the tail planner reads its rows only where they can matter, and there they are the rows read in full',()=>{
+ for(const id of ['skunk','rabbit']){const p=MAMMALS.find(q=>q.id===id);Object.assign(TAIL_TABLE,{check:true,read:0,parted:0,below:0,depths:0,depthsParted:0});
+  try{createNaturalTraversal(model(p),crossing('low-wall'),{species:id}).dispose();}finally{TAIL_TABLE.check=false;}
+  assert.ok(TAIL_TABLE.read>=150000&&TAIL_TABLE.depths>=1e6,`${id}: the planner read ${TAIL_TABLE.read} entries and ${TAIL_TABLE.depths} depths in full`);
+  assert.equal(TAIL_TABLE.parted,0,`${id}: ${TAIL_TABLE.parted} entries part from the full reading above -NEAR`);
+  assert.equal(TAIL_TABLE.depthsParted,0,`${id}: ${TAIL_TABLE.depthsParted} depths in the body's columns part from the reading part by part`);
+  if(id==='skunk')assert.ok(TAIL_TABLE.below>0,'the skunk: no entry differs at or below -NEAR, so the cuts dropped nothing');}
 });
