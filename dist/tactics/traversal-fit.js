@@ -1,5 +1,6 @@
 import * as T from './vendor/three.module.js';
 import {V,Q,DEG,clamp,smooth,track,relQ,createSurfaceProbe} from './traversal-pose.js';
+import {TAIL_ROOT,tailBendBasis,tailTurn} from './tail-bend.js';
 // Fitting the traversals (docs/tactics/NATURAL-TRAVERSAL.md) to every mammal. The keys were written on the horse.
 // All the mammals share its skeleton except the pig foreman (shorter legs, lower hips), but their surfaces differ:
 // tails, horns, ears, snouts, bellies and kit. A hips key held up by the legs is scaled to the character's own legs,
@@ -36,7 +37,7 @@ export function bodyFit(body,probe){
 // bull's coarse tube hid its underside, 2.2 cm in the floor as it rose). The tail keeps out of the body too (fleshDepth),
 // and what the fit leaves of it in the floor or an obstacle the play presses flat against it (squash): the tail is
 // flexible, the body is not. restore() puts the surface back exactly.
-const ROOT=.35;
+const ROOT=TAIL_ROOT;
 // How near a tail at rest another part's point may lie and still be what the tail grows out of: the clothes it comes
 // out through (createTailBend, attachedOf).
 const ATTACH=.01;
@@ -72,13 +73,15 @@ export const TAIL_PRESS={on:true};
 // Where a point crosses the far face, which it reaches only through the wall: on the face a point within a wall's
 // thickness of the top or the bottom goes along it to them, one between straight across to the near face; past the face
 // a point stays, or goes back to the near face behind a band's way in, up to 22.6 cm (the wall's thickness times 1.41)
-// from where it went on the face (the skunk's plume leaving the window's lintel by its far face in the window's last
-// 10 ms: six points 0.8 to 2.3 cm above its bottom, each let go at once). At R itself. Either side open, at the middle
+// from where it went on the face (before part 50 the skunk's plume left the window's lintel by its far face in the
+// window's last 10 ms: six points 0.8 to 2.3 cm above its bottom, each let go at once; it now ends in the battle
+// stance's bend, clear of the lintel). At R itself. Either side open, at the middle
 // line, where a point deeper than R changes sides. And where the side a point may not go out by changes under it (its
 // band's way going in by a side or not, its band's centre or the pivot crossing a side), R moves: up to 22.6 cm for a
-// point near R (the pig foreman's window at 1.368 s, 0.03 cm). Near R it is steep: at the low wall's end points go out
-// up to 2.9 times as far as their bend moves them (7.9 cm from R), and the press changes up to 1.78 cm in a millisecond
-// there (a point 8.9 cm from R, 2.5 times; 0.02 in 10 µs). Outside a box, a band's way going in or out changes its
+// point near R (the pig foreman's window at 1.368 s, 0.03 cm). Near R it is steep: at the low wall's end, before part
+// 50 ended the plume in the stance's bend clear of the wall, points went out up to 2.9 times as far as their bend
+// moved them (7.9 cm from R), and the press changed up to 1.78 cm in a millisecond there (a point 8.9 cm from R, 2.5
+// times; 0.02 in 10 µs). Outside a box, a band's way going in or out changes its
 // points' press at once (no crossing shows it over 0.3 cm). To the nearest face but the side across the wall, a point
 // at a corner's diagonal flipped (the skunk's low wall's landing, 4.9 cm in a millisecond); to the face its band's way
 // went in by, a whole band turned at once, and the face itself turned at a corner (the window's end 12.9 cm, the low
@@ -202,13 +205,10 @@ let TURNS=null;const turnTables=()=>{const out=new Float32Array(256*112);for(let
 export function createTailBend(worker){
  const hips=worker.bones.find(b=>b.name==='hips');
  const tails=worker.parts.filter(p=>/tail/.test(p.name)).map(part=>{
-  const pos=part.geometry.attributes.position,nrm=part.geometry.attributes.normal,base=Float32Array.from(pos.array),baseN=nrm&&Float32Array.from(nrm.array),sk=part.skeleton,hi=sk.bones.indexOf(hips),n=pos.count;
-  // The root: the tail's points nearest the hips joint, in the mesh's bind space.
-  const joint=V().applyMatrix4(sk.boneInverses[hi].clone().invert()).applyMatrix4(part.bindMatrixInverse),P=i=>V(base[3*i],base[3*i+1],base[3*i+2]);
-  const dist=Array.from({length:n},(_,i)=>P(i).distanceTo(joint)),near=Math.min(...dist),pivot=V();let m=0;
-  for(let i=0;i<n;i++)if(dist[i]<near+.025){pivot.add(P(i));m++;}pivot.divideScalar(m);
-  const len=Math.max(...Array.from({length:n},(_,i)=>P(i).distanceTo(pivot))),r1=Math.max(.05,.45*len);
-  const reach=Float32Array.from({length:n},(_,i)=>T.MathUtils.smoothstep(P(i).distanceTo(pivot),.015,r1)),blend=reach.map(r=>T.MathUtils.smoothstep(r,ROOT,1));
+  const pos=part.geometry.attributes.position,nrm=part.geometry.attributes.normal,baseN=nrm&&Float32Array.from(nrm.array);
+  // The root (the tail's points nearest the hips joint, in the mesh's bind space) and each point's reach and blend, as
+  // the battle stance's wall bend takes them (tail-bend.js).
+  const {base,hi,n,pivot,len,r1,reach,blend}=tailBendBasis(part,hips);
   // sample: the fitted points (all but the root's); soft: which of them are the base's
   const sample=Array.from({length:n},(_,i)=>i).filter(i=>reach[i]>=ROOT);
   // core: 48 of the fitted points spread over the tail (each the farthest from those before, from the farthest from the
@@ -222,7 +222,7 @@ export function createTailBend(worker){
   return {part,pos,nrm,base,baseN,pivot,blend,reach,hi,n,len,r1,vol:tailVolume(base,part.geometry.index?.array),box:(()=>{const b=[Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];for(let i=0;i<n;i++)for(let a=0;a<3;a++){b[a]=Math.min(b[a],base[3*i+a]);b[3+a]=Math.max(b[3+a],base[3*i+a]);}return b;})(),sample,core,soft:Uint8Array.from(sample,i=>blend[i]<.5?1:0),...bandsOf(base,pivot,sample,n,len)};});
  const byName=new Map(tails.map(t=>[t.part.name,t])),attached=new WeakMap();
  const q=Q(),qz=Q(),Y=V(0,1,0),Z=V(0,0,1),M=new T.Matrix4(),B=new T.Matrix4(),Ri=new T.Matrix4(),Mi=new T.Matrix4(),v=V(),w=V(),nf=V();
- const turn=(pitch,yaw,b)=>q.setFromAxisAngle(Y,yaw*b).multiply(qz.setFromAxisAngle(Z,pitch*b));
+ const turn=(pitch,yaw,b)=>tailTurn(q,qz,pitch,yaw,b);
  const bent=(t,i,pitch,yaw,out)=>out.set(t.base[3*i]-t.pivot.x,t.base[3*i+1]-t.pivot.y,t.base[3*i+2]-t.pivot.z).applyQuaternion(turn(pitch,yaw,t.blend[i])).add(t.pivot);
  const bendAll=cands=>tails.map(t=>cands.map(([a,b])=>{const out=new Float32Array(3*t.sample.length+4);let cx=0,cy=0,cz=0;const N=t.sample.length;t.sample.forEach((i,k)=>{bent(t,i,a*DEG,b*DEG,v);out[3*k]=v.x;out[3*k+1]=v.y;out[3*k+2]=v.z;cx+=v.x/N;cy+=v.y/N;cz+=v.z/N;});
   let r=0;for(let k=0;k<N;k++)r=Math.max(r,Math.hypot(out[3*k]-cx,out[3*k+1]-cy,out[3*k+2]-cz));out.set([cx,cy,cz,r],3*N);return out;}));
@@ -339,7 +339,9 @@ export function createTailBend(worker){
   // onto, so a flattened tail is shaded flat. Before, only the root's and the base's points were pressed onto the
   // floor. The plan keeps a tail out of the body before the floor and the obstacle, and may leave it deep in the floor,
   // where it lies flattened (the skunk's plume under it after the window's roll, its bend 44.4 cm below the floor), or
-  // in a wall its rest lies in, where it lies flat against the wall.
+  // in a wall it has to pass, where it lies flat against the wall (the skunk's plume sweeping back from the side
+  // through the climb's wall into the battle stance's bend, NATURAL-TRAVERSAL.md part 50; before, at each crossing's
+  // end, in the wall its rest lies in).
   squash(root,boxes=[]){if(!TAIL_PRESS.on)return;Ri.copy(root.matrixWorld).invert();for(const t of tails){const sk=t.part.skeleton;let moved=false;
    M.multiplyMatrices(Ri,t.part.matrixWorld).multiply(t.part.bindMatrixInverse).multiply(B.multiplyMatrices(sk.bones[t.hi].matrixWorld,sk.boneInverses[t.hi])).multiply(t.part.bindMatrix);Mi.copy(M).invert();w.copy(t.pivot).applyMatrix4(M);
    const n=t.n,N=t.sample.length,P=t.sqP??=new Float32Array(3*n),S=t.sqS??=new Float32Array(3*N),C=t.sqC??=new Float32Array(3*t.nb);
@@ -405,7 +407,11 @@ export function createClearanceFit(duration,{step=.02}={}){
   return out.map((r,k)=>r.map((x,j)=>(out[Math.max(0,k-1)][j]+x+out[Math.min(n-1,k+1)][j])/3));}
  // Corrections are zero at the start and the end, where the battle's own pose hands over.
  const ends=t=>smooth(Math.min(t,duration-t)/EASE);
- function solve({body,probe,tails,obstacles,poseAt,stage=()=>'over',free={},rounds=3,margin=.004,air=null}){
+ function solve({body,probe,tails,obstacles,poseAt,stage=()=>'over',free={},rounds=3,margin=.004,air=null,tailEnd=[0,0]}){
+  // tailEnd: the bend (pitch, yaw in degrees, on the planner's grid) the planned tail ends in, the battle stance's
+  // (tail-bend.js, tailEndBend); it starts at rest.
+  if(!(gridAt(tailEnd[0],tailEnd[1])>=0))throw Error('A tail ends in a bend on the planner\'s grid (every 10 degrees), not '+tailEnd);
+  const endOff=tailEnd[0]!==0||tailEnd[1]!==0;
   const torso=[],head=[],hb=body.bones.head,hips=body.bones.hips;
   for(let i=0;i<probe.count;i++){const name=probe.names[probe.part[i]];if(/tail/.test(name)&&!tails?.isRoot(name,probe.vertex[i]))continue;const b=probe.boneNames[probe.bone[i]];if(b==='hips'||b==='spine')torso.push(i);else if(b==='head')head.push(i);}
   const inFoot=(x,z)=>obstacles.some(b=>x>b.min[0]&&x<b.max[0]&&z>b.min[2]&&z<b.max[2]);
@@ -538,17 +544,19 @@ export function createClearanceFit(duration,{step=.02}={}){
   // that clear. The body is weighed on top of the floor, and its depth past the margin W times over: the tail is
   // flexible against the floor, the body is not (taken as the larger of the two, a bend in the body cost nothing more
   // where it was deeper in the floor: the skunk's plume 1.4 to 5 cm in its overalls after the window's roll, with bends
-  // 9.5 to 11.2 cm clear of the body there, deeper in the floor, which squash presses flat). The plan starts and ends
-  // at rest unless the body holds it off: the swing left at either end costs END a degree, against one a degree to move
+  // 9.5 to 11.2 cm clear of the body there, deeper in the floor, which squash presses flat). The plan starts at rest
+  // and ends in tailEnd's bend (the battle stance's: the skunk's wall bend, rest for every other tail) unless the body
+  // holds it off: the swing left at either end costs END a degree, against one a degree to move
   // there, and END is 2,000, as much as 10 cm of the floor or the obstacle for a sample, for the play presses the tail
   // flat against them (at 2 a degree, charged once, a plan stayed 90 degrees off rest at the bull's low wall's end,
   // rest clear for the last 0.2 s; charged at both ends, the skunk's plume ended its three crossings 34 to 154 cm off
   // rest, swung clear of the wall its rest lies in, and the battle stance took it back in one frame), and as much as a
   // sample of 0.2 to 0.7 cm in the body (as the body's margin runs from 3 cm to none), so it outweighs light contact
-  // there (no crossing ends in it). Where rest lies in a wall, the plan keeps the tail clear of it while it can and
-  // comes home at the near-contact step in the last samples (the skunk's plume at the window's and the low wall's ends
-  // in their last 45 and 60 ms, at the climb's in its last 0.22 s, up to 21 cm in a frame), the press taking its points
-  // onto the wall's faces as it goes. The GAP to the body is no more than the unbent tail's own clearance from it at
+  // there (no crossing ends in it). Where the end's bend lay in a wall (the skunk's rest, before it ended in its wall
+  // bend: NATURAL-TRAVERSAL.md, part 50), the plan kept the tail clear of it while it could and came home at the
+  // near-contact step in the last samples (the skunk's plume at the window's and the low wall's ends in their last 45
+  // and 60 ms, at the climb's in its last 0.22 s, up to 21 cm in a frame), the press taking its points onto the wall's
+  // faces as it went. The GAP to the body is no more than the unbent tail's own clearance from it at
   // that sample: the trousers 1 to 3.5 cm from a small tail at rest put the rest in contact, and the plan bent the
   // rabbit's tail to (40, -120), 12 cm in its overalls.
   const planTail=(S,H)=>{const GAP=.03,NEAR=.05,G=TAIL_GRID,DA=[],DM=times.map(()=>0);const NB=25,NA=31,m=G.length,cache=tails.bends(G),reach=tails.reach();
@@ -570,12 +578,12 @@ export function createClearanceFit(duration,{step=.02}={}){
     const da=DA[k]=new Float32Array(m).fill(-Infinity);if(S[k].flesh){const mg=Math.min(GAP,Math.max(0,-tails.fleshDepth(S[k].flesh,0,0,REST)),FC[k][1]);for(let c=0;c<m;c++)da[c]=tails.fleshDepth(S[k].flesh,G[c][0]*DEG,G[c][1]*DEG,c)+mg;DM[k]=mg;}
     return d;});
    const DEPTH=2e4,DSQ=.02,DRIFT=.05,reachStep=TAIL_STEP/10,cost=new Float64Array(m),prev=new Float64Array(m),from=times.map(()=>new Int16Array(m));
-   const W=10,END=2000,body=x=>x>0?x*(1+x/DSQ):0,swing=c=>Math.abs(G[c][0])+Math.abs(G[c][1]),node=(k,c)=>{const d=D[k][c],a=DA[k][c];return DEPTH*((d>0?d:0)+body(a)+(W-1)*body(a-DM[k]))+DRIFT*swing(c);};
+   const W=10,END=2000,body=x=>x>0?x*(1+x/DSQ):0,swing=c=>Math.abs(G[c][0])+Math.abs(G[c][1]),swingEnd=c=>Math.abs(G[c][0]-tailEnd[0])+Math.abs(G[c][1]-tailEnd[1]),node=(k,c)=>{const d=D[k][c],a=DA[k][c];return DEPTH*((d>0?d:0)+body(a)+(W-1)*body(a-DM[k]))+DRIFT*swing(c);};
    const pen=times.map(()=>null),path=new Int16Array(n),viterbi=()=>{for(let c=0;c<m;c++)cost[c]=node(0,c)+END*swing(c);
     for(let k=1;k<n;k++){prev.set(cost);const pk=pen[k],Dk=D[k],Dp=D[k-1];for(let c=0;c<m;c++){const ia=Math.floor(c/NB),ib=c%NB,nearC=Dk[c]>-NEAR||DA[k][c]>-NEAR;let best=Infinity,arg=-1;
       for(let da=-reachStep;da<=reachStep;da++){const ja=ia+da;if(ja<0||ja>=NA)continue;for(let db=-reachStep;db<=reachStep;db++){const jb=ib+db;if(jb<0||jb>=NB)continue;const c2=ja*NB+jb;if((nearC||Dp[c2]>-NEAR||DA[k-1][c2]>-NEAR)&&(da*da>1||db*db>1))continue;const v2=prev[c2]+10*(Math.abs(da)+Math.abs(db))+(pk?.get(c2*m+c)||0);if(v2<best){best=v2;arg=c2;}}}
       cost[c]=best+node(k,c);from[k][c]=arg;}}
-    let last=Infinity;for(let c=0;c<m;c++)if(cost[c]+END*swing(c)<last){last=cost[c]+END*swing(c);path[n-1]=c;}
+    let last=Infinity;for(let c=0;c<m;c++)if(cost[c]+END*swingEnd(c)<last){last=cost[c]+END*swingEnd(c);path[n-1]=c;}
     for(let k=n-1;k>0;k--)path[k-1]=from[k][path[k]];};
    // a step's depth half way, under the poses at both its ends and between them, and the body's alone, which its charge
    // weighs W - 1 times over again, as a sample's
@@ -623,9 +631,11 @@ export function createClearanceFit(duration,{step=.02}={}){
    // window's roll, was pinned at the grid's corner 3 cm in the floor, the clear side 180 degrees away.
    if(planned){const H=times.map((t,k)=>{if(!k)return null;const h=(times[k-1]+t)/2;st=stage(h);poseAt(h);const F=tails.frame();return {st,F,flesh:tails.fleshPrep(fleshPts(),F)};});
     const deep=(X,c)=>{st=X.st;let m=-Infinity;tails.world(c[0]*DEG,c[1]*DEG,(v,soft)=>{m=Math.max(m,into(v,way,!soft)+margin);},X.F);m=Math.max(m,tails.through(obstacles,X.F,c[0],c[1])+margin);return Math.max(m,tails.fleshDepth(X.flesh,c[0]*DEG,c[1]*DEG,gridAt(c[0],c[1])));};
-    if(ch.tail.some((c,k)=>deep(S[k],c)>0||k&&deep(H[k],[(c[0]+ch.tail[k-1][0])/2,(c[1]+ch.tail[k-1][1])/2])>0)){const plan=planTail(S,H);
-     // eased to rest at both ends as the followed path is; where that leaves a bend in contact, the plan's own
-     for(let k=0;k<n;k++){const e=smooth(Math.min(times[k],duration-times[k])/(EASE/2)),c0=plan.out[k].map(v=>v*e);ch.tail[k]=e<1&&deep(S[k],c0)>0?plan.out[k]:c0;}
+    // (planned always where the tail ends off rest: the followed path ends at rest)
+    if(endOff||ch.tail.some((c,k)=>deep(S[k],c)>0||k&&deep(H[k],[(c[0]+ch.tail[k-1][0])/2,(c[1]+ch.tail[k-1][1])/2])>0)){const plan=planTail(S,H);
+     // eased to rest at both ends as the followed path is (the second half to tailEnd's bend); where that leaves a bend
+     // in contact, the plan's own
+     for(let k=0;k<n;k++){const e=smooth(Math.min(times[k],duration-times[k])/(EASE/2)),b=endOff&&2*times[k]>duration?tailEnd:null,c0=b?plan.out[k].map((v,j)=>b[j]+(v-b[j])*e):plan.out[k].map(v=>v*e);ch.tail[k]=e<1&&deep(S[k],c0)>0?plan.out[k]:c0;}
      return plan.pushes;}}
    return pushes;};
   // Each round the torso moves the trunk, then the head, against the moved trunk, turns, bows and moves it for what is
