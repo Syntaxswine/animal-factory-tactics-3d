@@ -6154,7 +6154,8 @@ it; no triangle of the tail reaching across the obstacle below its top, from at 
 other; the press changing where it puts a point of the tail against its bend (the same instant played with the press
 off, on the tail alone) by no more than 1 cm in a millisecond, to the crossing's last part-millisecond (POPS, over the
 spans it names: the skunk's window from 2.68 to 2.89 s 1.4 and from 5.45 s, its last 45 ms, 2.3, its low wall from
-2.34 s, its last 60 ms, 1.8, where its plume lies pressed flat under the body after the roll or comes home into the
+2.34 s, its last 60 ms, 1.8, where its plume lies pressed flat under the body as it sits up from the roll and brings
+its right foot in, or comes home into the
 wall; one cap over a whole crossing would pass a jump of up to 2.3 cm anywhere in the window and 1.8 on the low wall's
 landing, where round 3's press read 4.93, and spans wider than their readings, the window's from 2.5 to 3.5 s and from
 5.43, passed 1.1 to 1.3 cm at 2.6, 3.2 and 3.4 s and 2.0 at 5.436, the follow-ups' review, rounds 1 and 2; read as how

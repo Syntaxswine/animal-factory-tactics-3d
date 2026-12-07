@@ -1203,7 +1203,7 @@ for(const p of MAMMALS)test(`${p.id}: every crossing starts in its own stance, e
    assert.ok(under.d<=.001,`${kind}: the ${under.name} is ${(100*under.d).toFixed(2)} cm under the floor at ${under.t?.toFixed(2)} s`);
    assert.ok(inObs.d<=.001,`${kind}: the ${inObs.name} is ${(100*inObs.d).toFixed(2)} cm inside the obstacle at ${inObs.t?.toFixed(2)} s`);
    assert.ok(span.n===0,`${kind}: ${span.n} triangles of the ${span.name} reach across the obstacle below its top, the first at ${span.t?.toFixed(2)} s`);
-   assert.ok(!(pops.over>0),`${kind}: the press changes where it puts a point of the tail against its bend by ${(100*pops.d).toFixed(2)} cm in a millisecond, at ${pops.t?.toFixed(4)} s (${pops.cap} at most there; ${pops.n} milliseconds over their cap)`);
+   assert.ok(!(pops.over>0),`${kind}: the press changes where it puts a point of the tail against its bend by ${(100*pops.d).toFixed(2)} cm in a millisecond, at ${pops.t?.toFixed(4)} s (${pops.cap} at most there; ${pops.n} ms over their cap)`);
    // a point pressed flat against the obstacle lies on a face of it (along the wall without end, as squash presses)
    const onFace=(o,x,y,z)=>{const e=1e-4,inY=y<o.max[1]+e&&(o.min[1]<=0||y>o.min[1]-e),inX=x>o.min[0]-e&&x<o.max[0]+e;
     return inY&&(Math.abs(x-o.min[0])<e||Math.abs(x-o.max[0])<e)||inX&&(Math.abs(y-o.max[1])<e||o.min[1]>0&&Math.abs(y-o.min[1])<e);};
